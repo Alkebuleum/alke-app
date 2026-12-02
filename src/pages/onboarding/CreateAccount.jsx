@@ -148,7 +148,7 @@ export default function CreateAccount() {
   if (signedIn && (busy || (pending.name && pending.agreed && !error))) {
     return (
       <Onb step={2} label="Your account" title="Setting up your account…" sub="This takes a moment.">
-        <div style={{ display: "flex", justifyContent: "center", padding: 24, color: "#C6B6FF" }}>
+        <div style={{ display: "flex", justifyContent: "center", padding: 24, color: "#FCD27C" }}>
           <span className="onb-spin" style={{ width: 28, height: 28 }} />
         </div>
       </Onb>

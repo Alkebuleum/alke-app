@@ -21,7 +21,7 @@ export default function Live() {
 
   useEffect(() => {
     if (!link) return;
-    QRCode.toDataURL(link, { margin: 1, width: 240, color: { dark: "#0A0A0F", light: "#FFFFFF" } })
+    QRCode.toDataURL(link, { margin: 1, width: 240, color: { dark: "#0B0F14", light: "#FFFFFF" } })
       .then(setQr)
       .catch(() => setQr(""));
   }, [link]);

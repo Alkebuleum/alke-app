@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import "./ob.css";
+import { SYMBOL, Tile } from "./symbol";
 
 /* Onboarding kit. Every screen is <Page bar footer>content</Page>:
    the bar and footer stay put, the content scrolls between them. */
@@ -117,20 +118,14 @@ export function Notice({ kind = "info", children, ...rest }) {
   );
 }
 
-export function MarkPaths({ stroke = "#fff", width = 8 }) {
-  return (
-    <g fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M50 4 L94 29 L94 83 L50 108 L6 83 L6 29 Z" />
-      <line x1="50" y1="27" x2="50" y2="85" />
-      <path d="M24 44 L38 56 L24 68" />
-      <path d="M76 44 L62 56 L76 68" />
-    </g>
-  );
+export function MarkPaths({ stroke = "#fff" }) {
+  // The ALKÉ symbol, centred in the old 100 × 112 box (its callers draw it there).
+  return <path fillRule="evenodd" fill={stroke} transform="translate(-21 -15) scale(1.42)" d={SYMBOL} />;
 }
 
-/** The app icon (white ALKE hexagon on violet, public/favicon.svg). */
+/** The ALKÉ mark: the cream tile with the symbol (public/logo/alke-mark-on-dark.svg). */
 export function Logo({ size = 40 }) {
-  return <img src="/favicon.svg" width={size} height={size} alt="" aria-hidden="true" style={{ display: "block", flex: "none", borderRadius: size * 0.22, boxShadow: size > 60 ? "0 18px 40px -18px rgba(94,58,255,.8)" : "none" }} />;
+  return <Tile size={size} />;
 }
 
 export function Wordmark({ size = 30 }) {

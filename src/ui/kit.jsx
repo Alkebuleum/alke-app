@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import "./ui.css";
 import { Logo, Page } from "./ob";
+import { Symbol, Tile } from "./symbol";
 
 export function Screen({ glow, children }) {
   return <div className={glow ? "ui-screen glow" : "ui-screen"}>{children}</div>;
@@ -63,21 +64,14 @@ export function Field({ id, label, optional, hint, error, children }) {
   );
 }
 
-export function Mark({ size = 18, color = "#8B6DFF" }) {
-  return (
-    <svg width={size} height={size * 1.12} viewBox="0 0 100 112" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M50 4 L94 29 L94 83 L50 108 L6 83 L6 29 Z" />
-      <line x1="50" y1="27" x2="50" y2="85" />
-      <path d="M24 44 L38 56 L24 68" />
-      <path d="M76 44 L62 56 L76 68" />
-    </svg>
-  );
+export function Mark({ size = 18, color = "var(--alke-gold)" }) {
+  return <Symbol size={size} color={color} />;
 }
 
 export function Wordmark() {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
-      <Mark />
+      <Tile size={26} />
       <span style={{ fontFamily: "var(--display)", fontSize: 13, fontWeight: 600, letterSpacing: ".26em" }}>ΛLKE</span>
     </span>
   );

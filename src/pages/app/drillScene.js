@@ -27,6 +27,13 @@ function mulberry32(a) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+// The ALKÉ tile: a rounded square of "radius" r (half its side), as on the brand mark.
+function tilePath(ctx, x, y, r) {
+  const k = r * 0.86, c = k * 0.56;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x - k, y - k, 2 * k, 2 * k, c);
+  else ctx.rect(x - k, y - k, 2 * k, 2 * k);
+}
 function hexPath(ctx, x, y, r, rot) {
   ctx.beginPath();
   for (let k = 0; k < 6; k++) {
@@ -52,9 +59,9 @@ const nf = new Intl.NumberFormat("en-US");
 
 /* The rock: generated as the drill goes deeper, the same every time. */
 const ZONES = [
-  [["#2A2049", "#1E1738"], ["#1B1631", "#141026"], ["#33275A", "#251C44"], ["#201A3B", "#17122C"]],
-  [["#232750", "#1A1D3E"], ["#171A35", "#111329"], ["#2B305E", "#20244A"], ["#1C1F40", "#141631"]],
-  [["#341E48", "#261537"], ["#22142F", "#190E24"], ["#3D2556", "#2D1A42"], ["#2A1839", "#1F112B"]],
+  [["#2B333E", "#20272F"], ["#1D232A", "#161A20"], ["#353F4C", "#272F39"], ["#232932", "#191E25"]],
+  [["#2F3844", "#242B34"], ["#1F252D", "#181C22"], ["#384351", "#2B343F"], ["#262D36", "#1C2229"]],
+  [["#161B22", "#1F252D"], ["#1B2128", "#14181E"], ["#323C49", "#262D36"], ["#212830", "#191D23"]],
   [["#1C2A48", "#142038"], ["#131C31", "#0E1526"], ["#233558", "#1A2844"], ["#18243F", "#111B30"]],
 ];
 class Strata {
@@ -129,12 +136,12 @@ export class Scene {
     const g = c.getContext("2d");
     const r = mulberry32(7);
     for (let i = 0; i < 460; i++) {
-      g.fillStyle = r() < 0.45 ? `rgba(198,182,255,${(0.03 + r() * 0.07).toFixed(3)})` : `rgba(0,0,0,${(0.08 + r() * 0.16).toFixed(3)})`;
+      g.fillStyle = r() < 0.45 ? `rgba(244,240,232,${(0.03 + r() * 0.07).toFixed(3)})` : `rgba(0,0,0,${(0.08 + r() * 0.16).toFixed(3)})`;
       const s = r() < 0.85 ? 1 : 2;
       g.fillRect(Math.floor(r() * 96), Math.floor(r() * 96), s, s);
     }
     for (let i = 0; i < 20; i++) {
-      g.fillStyle = `rgba(198,182,255,${(0.02 + r() * 0.03).toFixed(3)})`;
+      g.fillStyle = `rgba(244,240,232,${(0.02 + r() * 0.03).toFixed(3)})`;
       g.fillRect(Math.floor(r() * 96), Math.floor(r() * 96), 6 + Math.floor(r() * 14), 1);
     }
     return this.ctx.createPattern(c, "repeat");
@@ -212,14 +219,14 @@ export class Scene {
   drawSky(ctx, I) {
     const { W, gy } = this;
     const g = ctx.createLinearGradient(0, 0, 0, gy);
-    g.addColorStop(0, "#0A0818");
-    g.addColorStop(0.7, "#151033");
-    g.addColorStop(1, "#251B52");
+    g.addColorStop(0, "#0D1013");
+    g.addColorStop(0.7, "#1B2128");
+    g.addColorStop(1, "#181D24");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, gy);
     const hg = ctx.createRadialGradient(this.cx, gy, 0, this.cx, gy, W * 0.62);
-    hg.addColorStop(0, `rgba(139,109,255,${(0.26 + 0.14 * Math.min(1, I)).toFixed(3)})`);
-    hg.addColorStop(1, "rgba(139,109,255,0)");
+    hg.addColorStop(0, `rgba(244,187,84,${(0.1 + 0.08 * Math.min(1, I)).toFixed(3)})`);
+    hg.addColorStop(1, "rgba(244, 187, 84, 0)");
     ctx.fillStyle = hg;
     ctx.fillRect(0, 0, W, gy);
     for (const s of this.stars) {
@@ -227,7 +234,7 @@ export class Scene {
       ctx.fillStyle = `rgba(247,245,242,${a.toFixed(3)})`;
       ctx.fillRect(s.xf * W, s.yf * (gy - 30), s.s, s.s);
     }
-    ctx.fillStyle = "#130E29";
+    ctx.fillStyle = "#171B20";
     ctx.beginPath();
     ctx.moveTo(0, gy);
     for (let x = 0; x <= W + 16; x += 16) ctx.lineTo(x, gy - 9 - 6 * Math.sin(x * 0.021 + 1.3) - 4 * Math.sin(x * 0.053));
@@ -240,7 +247,7 @@ export class Scene {
     ctx.save();
     ctx.setLineDash([2, 4]);
     ctx.lineWidth = 1;
-    ctx.strokeStyle = `rgba(198,182,255,${(0.16 + 0.12 * Math.min(1, I)).toFixed(3)})`;
+    ctx.strokeStyle = `rgba(244,240,232,${(0.16 + 0.12 * Math.min(1, I)).toFixed(3)})`;
     for (const n of this.nodes) {
       ctx.beginPath();
       ctx.moveTo(this.cx, this.crownY);
@@ -261,13 +268,13 @@ export class Scene {
         ctx.fill();
         ctx.restore();
       }
-      hexPath(ctx, n.x, n.y, n.s, -Math.PI / 2);
-      ctx.fillStyle = "#17112F";
+      tilePath(ctx, n.x, n.y, n.s);
+      ctx.fillStyle = "#1A1F26";
       ctx.fill();
       ctx.lineWidth = 1.2;
-      ctx.strokeStyle = n.flash > 0.05 ? "#F5B84D" : "rgba(198,182,255,0.6)";
+      ctx.strokeStyle = n.flash > 0.05 ? "#F5B84D" : "rgba(252, 210, 124, 0.24)";
       ctx.stroke();
-      ctx.fillStyle = n.flash > 0.05 ? "#FFDB8E" : "rgba(198,182,255,0.75)";
+      ctx.fillStyle = n.flash > 0.05 ? "#FCD27C" : "rgba(252, 210, 124, 0.3)";
       ctx.beginPath();
       ctx.arc(n.x, n.y, 1.6, 0, Math.PI * 2);
       ctx.fill();
@@ -316,7 +323,7 @@ export class Scene {
       ctx.restore();
     }
     ctx.lineWidth = 1;
-    ctx.strokeStyle = "rgba(198,182,255,0.12)";
+    ctx.strokeStyle = "rgba(252, 210, 124, 0.084)";
     for (let i = Math.max(1, i0); i <= i1 + 1 && i < layers.length; i++) {
       const L = layers[i];
       ctx.beginPath();
@@ -330,7 +337,7 @@ export class Scene {
     const peb = geo.pebbles;
     for (let k = lowerBound(peb, top - 4, "depth"); k < peb.length && peb[k].depth < bottomD; k++) {
       const pb = peb[k];
-      ctx.fillStyle = pb.light ? `rgba(198,182,255,${pb.a.toFixed(3)})` : `rgba(0,0,0,${(pb.a + 0.1).toFixed(3)})`;
+      ctx.fillStyle = pb.light ? `rgba(244,240,232,${pb.a.toFixed(3)})` : `rgba(0,0,0,${(pb.a + 0.1).toFixed(3)})`;
       ctx.beginPath();
       ctx.ellipse(pb.xf * W, yOf(pb.depth), pb.r * 1.6, pb.r, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -347,19 +354,19 @@ export class Scene {
     }
 
     if (tip - gy - 4 > 0) {
-      ctx.fillStyle = "rgba(4,3,10,0.85)";
+      ctx.fillStyle = "rgba(5, 6, 8, 0.85)";
       ctx.fillRect(cx - 13, gy - 2, 26, tip - gy - 4);
-      ctx.fillStyle = "rgba(198,182,255,0.12)";
+      ctx.fillStyle = "rgba(252, 210, 124, 0.084)";
       ctx.fillRect(cx - 14, gy - 2, 1, tip - gy - 4);
       ctx.fillRect(cx + 13, gy - 2, 1, tip - gy - 4);
     }
     for (const c of this.cuttings) {
-      ctx.fillStyle = `rgba(176,156,214,${(0.55 * (c.life / c.max)).toFixed(3)})`;
+      ctx.fillStyle = `rgba(185,192,201,${(0.55 * (c.life / c.max)).toFixed(3)})`;
       ctx.fillRect(c.x, c.y, c.s, c.s);
     }
     const shade = ctx.createLinearGradient(0, gy, 0, H);
-    shade.addColorStop(0, "rgba(8,7,13,0)");
-    shade.addColorStop(1, "rgba(8,7,13,0.45)");
+    shade.addColorStop(0, "rgba(11, 15, 20, 0)");
+    shade.addColorStop(1, "rgba(11, 15, 20, 0.45)");
     ctx.fillStyle = shade;
     ctx.fillRect(-4, gy, W + 8, H - gy);
     ctx.restore();
@@ -367,7 +374,7 @@ export class Scene {
     if (top > 0) {
       // a break in the view: the rock between the surface and the window is skipped
       ctx.save();
-      ctx.strokeStyle = "rgba(247,245,242,0.2)";
+      ctx.strokeStyle = "rgba(244, 240, 232, 0.2)";
       ctx.lineWidth = 1;
       for (const off of [7, 12]) {
         ctx.beginPath();
@@ -419,9 +426,9 @@ export class Scene {
     if (y1 <= y0) return;
     const cx = this.cx;
     const g = ctx.createLinearGradient(cx - 4, 0, cx + 4, 0);
-    g.addColorStop(0, "#2E2850");
-    g.addColorStop(0.45, "#C9BEF0");
-    g.addColorStop(1, "#2A2447");
+    g.addColorStop(0, "#313B47");
+    g.addColorStop(0.45, "#FCD27C");
+    g.addColorStop(1, "#2C343F");
     ctx.fillStyle = g;
     ctx.fillRect(cx - 4, y0, 8, y1 - y0);
     ctx.fillStyle = "rgba(255,255,255,0.22)";
@@ -430,9 +437,9 @@ export class Scene {
     for (let y = y0 + off; y < y1; y += step) ctx.fillRect(cx - 4 + ((y * 0.37 + this.rot * 5) % 8), y, 1.2, 4);
     if (typeof tip === "number") {
       const jg = ctx.createLinearGradient(cx - 6, 0, cx + 6, 0);
-      jg.addColorStop(0, "#3A3360");
-      jg.addColorStop(0.5, "#E4DCFF");
-      jg.addColorStop(1, "#3A3360");
+      jg.addColorStop(0, "#3C4857");
+      jg.addColorStop(0.5, "#FCD27C");
+      jg.addColorStop(1, "#3C4857");
       ctx.fillStyle = jg;
       for (let y = tip - 40; y > y0 + 2; y -= 46) ctx.fillRect(cx - 6, y - 3, 12, 6);
     }
@@ -461,14 +468,14 @@ export class Scene {
     ctx.lineTo(x - 8, tip - 9);
     ctx.closePath();
     const bg = ctx.createLinearGradient(x - 9, 0, x + 9, 0);
-    bg.addColorStop(0, "#2B2546");
-    bg.addColorStop(0.45, "#D6CCF7");
-    bg.addColorStop(0.62, "#8F82C4");
-    bg.addColorStop(1, "#231E3A");
+    bg.addColorStop(0, "#2C343F");
+    bg.addColorStop(0.45, "#FCD27C");
+    bg.addColorStop(0.62, "#92A1B4");
+    bg.addColorStop(1, "#242B34");
     ctx.fillStyle = bg;
     ctx.fill();
     ctx.clip();
-    ctx.strokeStyle = "rgba(20,16,40,0.7)";
+    ctx.strokeStyle = "rgba(23, 27, 33, 0.7)";
     ctx.lineWidth = 2;
     const off = (this.rot * 9) % 7;
     for (let y = top - 8 + off; y < tip + 4; y += 7) {
@@ -493,27 +500,27 @@ export class Scene {
     const { W, H, gy } = this;
     const x = W - 8;
     ctx.save();
-    ctx.fillStyle = "rgba(8,7,13,0.32)";
+    ctx.fillStyle = "rgba(11, 15, 20, 0.32)";
     ctx.fillRect(W - 54, gy, 54, H - gy);
-    ctx.strokeStyle = "rgba(198,182,255,0.32)";
+    ctx.strokeStyle = "rgba(252, 210, 124, 0.128)";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x + 0.5, gy);
     ctx.lineTo(x + 0.5, H);
     ctx.stroke();
-    ctx.font = '500 9px "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.font = '500 9px "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace';
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     for (let d = Math.ceil(top / 10) * 10; d <= top + (H - gy); d += 10) {
       const y = Math.round(gy + (d - top)) + 0.5;
       const major = d % 50 === 0;
-      ctx.strokeStyle = major ? "rgba(198,182,255,0.6)" : "rgba(198,182,255,0.25)";
+      ctx.strokeStyle = major ? "rgba(252, 210, 124, 0.24)" : "rgba(252, 210, 124, 0.1)";
       ctx.beginPath();
       ctx.moveTo(x - (major ? 7 : 4), y);
       ctx.lineTo(x, y);
       ctx.stroke();
       if (major && y > gy + 20 && y < H - 6) {
-        ctx.fillStyle = "rgba(247,245,242,0.55)";
+        ctx.fillStyle = "rgba(244, 240, 232, 0.55)";
         ctx.fillText(nf.format(d), x - 10, y);
       }
     }
@@ -546,9 +553,9 @@ export class Scene {
     const x = this.cx;
     const cy = this.crownY;
     const L = this.lv;
-    ctx.fillStyle = "#1B1533";
+    ctx.fillStyle = "#1E232A";
     ctx.fillRect(0, gy - 3, W, 5);
-    ctx.fillStyle = "rgba(198,182,255,0.28)";
+    ctx.fillStyle = "rgba(252, 210, 124, 0.112)";
     ctx.fillRect(0, gy - 3, W, 1);
     const yTop = cy + 16;
     const yBase = gy - 8;
@@ -556,7 +563,7 @@ export class Scene {
     const th = 6 + 0.5 * L;
     const half = 32 + 4 * L;
     this.drawPipe(ctx, yTop, Math.min(gy + 1, tip - 30));
-    ctx.strokeStyle = "rgba(198,182,255,0.8)";
+    ctx.strokeStyle = "rgba(252, 210, 124, 0.32)";
     ctx.lineWidth = 1.5;
     ctx.lineCap = "round";
     ctx.beginPath();
@@ -566,7 +573,7 @@ export class Scene {
     ctx.lineTo(x + th, yTop);
     ctx.stroke();
     ctx.lineWidth = 0.9;
-    ctx.strokeStyle = "rgba(198,182,255,0.42)";
+    ctx.strokeStyle = "rgba(252, 210, 124, 0.168)";
     for (let k = 0; k < 5; k++) {
       const a = k / 5;
       const b = (k + 1) / 5;
@@ -583,9 +590,9 @@ export class Scene {
       ctx.lineTo(x + hb, yb);
       ctx.stroke();
     }
-    ctx.fillStyle = "#2B2350";
+    ctx.fillStyle = "#2F3844";
     ctx.fillRect(x - half, gy - 9, half * 2, 6);
-    ctx.fillStyle = "rgba(198,182,255,0.4)";
+    ctx.fillStyle = "rgba(252, 210, 124, 0.16)";
     ctx.fillRect(x - half, gy - 9, half * 2, 1);
     const lamps = Math.floor(L + 0.01);
     for (let k = 0; k < lamps; k++) {
@@ -599,11 +606,11 @@ export class Scene {
         ctx.globalCompositeOperation = "lighter";
         const g = ctx.createRadialGradient(lx, yy, 0, lx, yy, 6);
         g.addColorStop(0, `rgba(255,219,142,${(0.6 * on).toFixed(3)})`);
-        g.addColorStop(1, "rgba(255,219,142,0)");
+        g.addColorStop(1, "rgba(252, 210, 124, 0)");
         ctx.fillStyle = g;
         ctx.fillRect(lx - 6, yy - 6, 12, 12);
         ctx.restore();
-        ctx.fillStyle = "#FFDB8E";
+        ctx.fillStyle = "#FCD27C";
         ctx.beginPath();
         ctx.arc(lx, yy, 1.4, 0, Math.PI * 2);
         ctx.fill();
@@ -617,7 +624,7 @@ export class Scene {
     ctx.fill();
   }
 
-  // the ALKÉ hex at the top of the rig fills with this session's progress
+  // the ALKÉ tile at the top of the rig fills with this session's progress
   drawCrown(ctx, x, y, p, I) {
     const L = this.lv;
     const R = 13 + 0.75 * L;
@@ -626,22 +633,22 @@ export class Scene {
     ctx.globalCompositeOperation = "lighter";
     const hr = 24 + 12 * this.hexPulse + 4 * I + 2 * L;
     const g = ctx.createRadialGradient(x, y, 0, x, y, hr);
-    g.addColorStop(0, `rgba(139,109,255,${(0.32 + 0.3 * this.hexPulse).toFixed(3)})`);
-    g.addColorStop(1, "rgba(139,109,255,0)");
+    g.addColorStop(0, `rgba(244,187,84,${(0.16 + 0.18 * this.hexPulse).toFixed(3)})`);
+    g.addColorStop(1, "rgba(244, 187, 84, 0)");
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(x, y, hr, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    hexPath(ctx, x, y, R, -Math.PI / 2);
-    ctx.fillStyle = "#140F2C";
+    tilePath(ctx, x, y, R);
+    ctx.fillStyle = "#181D23";
     ctx.fill();
     ctx.save();
-    hexPath(ctx, x, y, R - 1.6, -Math.PI / 2);
+    tilePath(ctx, x, y, R - 1.6);
     ctx.clip();
     const lvl = y + R - 2 * R * p;
     const fg = ctx.createLinearGradient(0, y - R, 0, y + R);
-    fg.addColorStop(0, "#FFDB8E");
+    fg.addColorStop(0, "#FCD27C");
     fg.addColorStop(1, "#EBA33B");
     ctx.fillStyle = fg;
     ctx.globalAlpha = 0.9;
@@ -652,12 +659,12 @@ export class Scene {
     ctx.closePath();
     ctx.fill();
     ctx.restore();
-    hexPath(ctx, x, y, R, -Math.PI / 2);
-    ctx.strokeStyle = "#C6B6FF";
+    tilePath(ctx, x, y, R);
+    ctx.strokeStyle = "#FCD27C";
     ctx.lineWidth = 1.6;
     ctx.stroke();
     if (L > 0.05) {
-      hexPath(ctx, x, y, R + 3.5, -Math.PI / 2);
+      tilePath(ctx, x, y, R + 3.5);
       ctx.strokeStyle = `rgba(245,184,77,${Math.min(0.75, 0.25 + 0.12 * L).toFixed(3)})`;
       ctx.lineWidth = 1;
       ctx.stroke();

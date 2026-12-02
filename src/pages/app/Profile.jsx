@@ -25,7 +25,7 @@ export default function Profile() {
 
   // Earned from real records only.
   const badges = [
-    ["First drill", sessions >= 1, <Ico.Hex key="i" />],
+    ["First drill", sessions >= 1, <Ico.Alke key="i" />],
     ["7-day streak", best >= 7, <Ico.Flame key="i" size={18} />],
     ["30-day streak", best >= 30, <Ico.Flame key="i" size={18} />],
     ["100 game XP", g.total >= 100, <Ico.Star key="i" />],

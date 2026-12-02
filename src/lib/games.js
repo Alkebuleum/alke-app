@@ -186,8 +186,8 @@ export function personLook(username) {
     "linear-gradient(135deg,#8FB2FF,#4A86F7)",
     "linear-gradient(135deg,#F7D58A,#D99A2B)",
     "linear-gradient(135deg,#8DF0C9,#2BA37A)",
-    "linear-gradient(135deg,#C6B6FF,#7A55FA)",
-    "linear-gradient(135deg,#FF8A9A,#C2354B)",
+    "linear-gradient(135deg,#F4F0E8,#D3D8DE)",
+    "linear-gradient(135deg,#F2766B,#C2354B)",
     "linear-gradient(135deg,#A9C4FF,#3B74E6)",
   ];
   let h = 0;

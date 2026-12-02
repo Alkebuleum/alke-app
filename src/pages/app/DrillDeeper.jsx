@@ -16,7 +16,7 @@ export function Lvl({ n, size = 34 }) {
       <svg viewBox="0 0 34 38">
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#FFDB8E" />
+            <stop offset="0" stopColor="#FCD27C" />
             <stop offset=".52" stopColor="#F7C15C" />
             <stop offset="1" stopColor="#EBA33B" />
           </linearGradient>

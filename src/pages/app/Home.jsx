@@ -75,7 +75,7 @@ export default function Home() {
           <span className="sub">{running ? `+${fmtAlke(m.todayAlke)} today (est.) · ${phase}` : phase}</span>
         </Link>
         <div className="top">
-          <Ring size={52} fraction={running ? remaining / SESSION_MS : 0} active={running} color="#FFFFFF" track="rgba(255,255,255,.22)" mark="#FFFFFF" />
+          <Ring size={52} fraction={running ? remaining / SESSION_MS : 0} active={running} color="var(--alke-gold)" track="rgba(244,240,232,.12)" mark="var(--alke-cream)" />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="lbl">{running ? "Drilling now" : "Today's drill"}</div>
             <div className="big num">{running ? `${clock(remaining)} left` : "Ready to start"}</div>

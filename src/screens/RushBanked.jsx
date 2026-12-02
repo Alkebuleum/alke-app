@@ -38,20 +38,20 @@ class Logic extends DCLogic {
 
     const title = practice ? 'Practice, banked' : banked >= 250 ? 'Cool head' : banked >= 100 ? 'Banked. Good call.' : 'Safe and sound';
     const chips = [];
-    if (last.bonus > 0) chips.push({ t: 'Challenge bonus +' + last.bonus + ' XP', bg: 'rgba(242,198,107,.16)', ink: '#F2C66B' });
+    if (last.bonus > 0) chips.push({ t: 'Challenge bonus +' + last.bonus + ' XP', bg: 'rgba(244, 187, 84, 0.16)', ink: '#F4BB54' });
     if (last.newBest) chips.push({ t: 'New best run', bg: 'rgba(76,214,228,.16)', ink: '#7FE9EE' });
-    if (practice) chips.push({ t: 'Practice · not scored', bg: 'rgba(255,255,255,.08)', ink: '#D8D5E2' });
-    if (!chips.length) chips.push({ t: 'Rush total ' + (last.xp || 0) + ' XP', bg: 'rgba(255,255,255,.08)', ink: '#D8D5E2' });
+    if (practice) chips.push({ t: 'Practice · not scored', bg: 'rgba(255,255,255,.08)', ink: '#D3D8DE' });
+    if (!chips.length) chips.push({ t: 'Rush total ' + (last.xp || 0) + ' XP', bg: 'rgba(255,255,255,.08)', ink: '#D3D8DE' });
 
     const names = { xp20: '+20', xp50: '+50', xp100: '+100', boost: '×2', shield: 'Shield', spin: '+1 spin', streak: 'Streak', mystery: 'Mystery', trap: 'Trap', leak: 'Leak', drain: 'Drain', reset: 'Reset', glitch: 'Glitch' };
     const stops = (last.stops || []).slice(-6);
     const path = stops.map((st, i) => {
-      let t = names[st.k] || st.k, bg = 'rgba(255,255,255,.06)', edge = 'rgba(255,255,255,.10)', ink = '#D8D5E2';
-      if (st.tone === 'good') { t = '+' + st.d + (st.mult > 1 ? ' ×' + st.mult : ''); bg = 'rgba(242,198,107,.12)'; edge = 'rgba(242,198,107,.32)'; ink = '#F2C66B'; }
-      else if (st.tone === 'power') { bg = 'rgba(139,109,255,.14)'; edge = 'rgba(160,138,255,.36)'; ink = '#C6B6FF'; }
+      let t = names[st.k] || st.k, bg = 'rgba(255,255,255,.06)', edge = 'rgba(255,255,255,.10)', ink = '#D3D8DE';
+      if (st.tone === 'good') { t = '+' + st.d + (st.mult > 1 ? ' ×' + st.mult : ''); bg = 'rgba(244, 187, 84, 0.12)'; edge = 'rgba(244, 187, 84, 0.32)'; ink = '#F4BB54'; }
+      else if (st.tone === 'power') { bg = 'rgba(211, 216, 222, 0.098)'; edge = 'rgba(244, 240, 232, 0.144)'; ink = '#F4F0E8'; }
       else if (st.tone === 'blocked') { t = t + ' blocked'; bg = 'rgba(110,231,183,.12)'; edge = 'rgba(110,231,183,.34)'; ink = '#6EE7B7'; }
-      else if (st.tone === 'bad') { t = t + (st.d < 0 ? ' −' + (-st.d) : ''); bg = 'rgba(255,92,122,.12)'; edge = 'rgba(255,138,154,.34)'; ink = '#FF8A9A'; }
-      else if (st.tone === 'miss') { bg = 'rgba(255,255,255,.05)'; edge = 'rgba(255,138,154,.22)'; ink = '#A9A6B6'; }
+      else if (st.tone === 'bad') { t = t + (st.d < 0 ? ' −' + (-st.d) : ''); bg = 'rgba(255,92,122,.12)'; edge = 'rgba(242, 118, 107, 0.34)'; ink = '#F2766B'; }
+      else if (st.tone === 'miss') { bg = 'rgba(255,255,255,.05)'; edge = 'rgba(242, 118, 107, 0.22)'; ink = '#A9B0BA'; }
       return { t: t, bg: bg, edge: edge, ink: ink, arrow: 'inline' };
     });
 

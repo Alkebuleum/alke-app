@@ -67,7 +67,7 @@ export default function AlkerID() {
     >
       <div className="onb-id" aria-live="polite">
         <small>ALKER ID</small>
-        {id ? <b>{id}</b> : error ? <b style={{ opacity: 0.4 }}>ALK-····-····-····</b> : <span className="onb-spin" style={{ width: 24, height: 24, color: "#C6B6FF" }} />}
+        {id ? <b>{id}</b> : error ? <b style={{ opacity: 0.4 }}>ALK-····-····-····</b> : <span className="onb-spin" style={{ width: 24, height: 24, color: "#FCD27C" }} />}
         {id ? (
           <button type="button" className="onb-text-btn" onClick={copy}>
             {copied ? "Copied" : "Copy"}

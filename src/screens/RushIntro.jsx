@@ -50,13 +50,13 @@ class Logic extends DCLogic {
       reset: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4',
       glitch: 'M4 6.5h9M15.5 6.5H20M4 12h4M10.5 12H20M4 17.5h11M17.5 17.5H20'
     };
-    const gold = { fill: '#16132C', edge: 'rgba(242,198,107,.6)', ink: '#F2C66B' };
-    const bad = { fill: '#2A0E18', edge: 'rgba(255,138,154,.7)', ink: '#FF8A9A', bad: true };
+    const gold = { fill: '#1A1F25', edge: 'rgba(244, 187, 84, 0.6)', ink: '#F4BB54' };
+    const bad = { fill: '#2A0E18', edge: 'rgba(242, 118, 107, 0.7)', ink: '#F2766B', bad: true };
     return {
       xp20: Object.assign({ name: '+20 XP', label: '+20', fx: 'Adds 20 XP to what you hold', count: 5 }, gold),
-      xp50: Object.assign({ name: '+50 XP', label: '+50', fx: 'Adds 50 XP', count: 3 }, gold, { edge: 'rgba(242,198,107,.85)' }),
+      xp50: Object.assign({ name: '+50 XP', label: '+50', fx: 'Adds 50 XP', count: 3 }, gold, { edge: 'rgba(244, 187, 84, 0.85)' }),
       xp100: { name: '+100 XP', label: '+100', fx: 'Adds 100 XP', count: 1, fill: '#3A2A12', edge: '#F7D58A', ink: '#FCE7B5' },
-      boost: { name: '×2 Boost', label: '×2', fx: 'Doubles your next XP node, stacks to ×4', count: 1, fill: '#201A46', edge: 'rgba(198,182,255,.8)', ink: '#C6B6FF' },
+      boost: { name: '×2 Boost', label: '×2', fx: 'Doubles your next XP node, stacks to ×4', count: 1, fill: '#272F39', edge: 'rgba(244, 240, 232, 0.32)', ink: '#F4F0E8' },
       shield: { name: 'Shield', icon: I.shield, fx: 'Blocks one hazard. Hold up to two', count: 1, fill: '#0F231E', edge: 'rgba(110,231,183,.75)', ink: '#6EE7B7' },
       spin: { name: 'Bonus spin', icon: I.spin, fx: 'One more spin this run', count: 1, fill: '#111B37', edge: 'rgba(143,178,255,.75)', ink: '#8FB2FF' },
       streak: { name: 'Streak bonus', icon: I.streak, fx: '+20 XP per day of your Rush streak, up to +100', count: 1, fill: '#23170D', edge: 'rgba(247,178,103,.75)', ink: '#F7B267' },
@@ -106,12 +106,12 @@ class Logic extends DCLogic {
       return {
         name: k.name, fx: k.fx, count: String(k.count),
         fill: k.fill, edge: k.edge, ink: k.ink,
-        nameInk: k.bad ? '#FF8A9A' : '#F7F5F2',
+        nameInk: k.bad ? '#F2766B' : '#F4F0E8',
         label: k.label || '', textDisp: k.label ? 'inline' : 'none',
         fs: k.label === '+100' ? '11' : k.label === '?' ? '16' : '13',
         ty: k.label === '?' ? '5.5' : '4.5',
         icon: k.icon || '', iconDisp: k.icon ? 'inline' : 'none',
-        line: i === 0 ? '0' : id === 'trap' ? '1px solid rgba(255,138,154,.22)' : '1px solid rgba(255,255,255,.06)'
+        line: i === 0 ? '0' : id === 'trap' ? '1px solid rgba(242, 118, 107, 0.22)' : '1px solid rgba(255,255,255,.06)'
       };
     });
 
@@ -132,8 +132,8 @@ class Logic extends DCLogic {
         edge: on ? 'rgba(110,222,232,.32)' : 'rgba(255,255,255,.07)',
         hexFill: on ? 'rgba(76,214,228,.16)' : 'rgba(255,255,255,.03)',
         hexEdge: on ? '#7FE9EE' : 'rgba(255,255,255,.16)',
-        ink: on ? '#7FE9EE' : '#6E6A82',
-        nameInk: on ? '#F7F5F2' : '#A9A6B6'
+        ink: on ? '#7FE9EE' : '#6B737E',
+        nameInk: on ? '#F4F0E8' : '#A9B0BA'
       };
     });
 
@@ -154,13 +154,13 @@ class Logic extends DCLogic {
         title: (h.practice ? 'Practice · ' : '') + (banked ? 'Banked' : crashed ? 'Run crashed' : h.lost ? 'Lost to ' + (hz[h.hazard] || 'a hazard') : 'Nothing banked'),
         meta: when(h.t) + spins,
         value: banked ? '+' + ((h.xp || 0) + (h.bonus || 0)) : h.lost ? '−' + h.lost : '0',
-        ink: banked ? '#F2C66B' : h.lost ? '#FF8A9A' : '#8C8999',
-        dot: banked ? '#F2C66B' : 'transparent',
-        dotEdge: banked ? '0' : h.lost ? '2px solid #FF8A9A' : '2px solid #6E6A82',
+        ink: banked ? '#F4BB54' : h.lost ? '#F2766B' : '#8C949E',
+        dot: banked ? '#F4BB54' : 'transparent',
+        dotEdge: banked ? '0' : h.lost ? '2px solid #F2766B' : '2px solid #6B737E',
         line: i === 0 ? '0' : '1px solid rgba(255,255,255,.06)'
       };
     });
-    if (!runsList.length) runsList.push({ title: 'No runs yet', meta: 'Start a run to see it here', value: '', ink: '#8C8999', dot: 'transparent', dotEdge: '2px solid #6E6A82', line: '0' });
+    if (!runsList.length) runsList.push({ title: 'No runs yet', meta: 'Start a run to see it here', value: '', ink: '#8C949E', dot: 'transparent', dotEdge: '2px solid #6B737E', line: '0' });
 
     const PB = this.props || {};
     const sample = ((PB.boards && PB.boards.rushToday) || []).filter((r) => r.id !== (PB.me || {}).id).map((r) => r.rushBest || 0);
@@ -287,7 +287,7 @@ export default class RushIntro extends Logic {
                   <Row
                     title={r.title}
                     sub={r.meta}
-                    end={<b className="num" style={{ color: r.ink === "#F2C66B" ? "var(--gold)" : r.ink === "#FF8A9A" ? "var(--danger)" : "var(--text-3)" }}>{r.value}</b>}
+                    end={<b className="num" style={{ color: r.ink === "#F4BB54" ? "var(--gold)" : r.ink === "#F2766B" ? "var(--danger)" : "var(--text-3)" }}>{r.value}</b>}
                   />
                 </li>
               ))}

@@ -126,7 +126,7 @@ export default function History({ demo }) {
                     onClick={() => expandable && setOpen(isOpen ? null : i.key)}
                     aria-expanded={expandable ? isOpen : undefined}
                   >
-                    <span className={i.kind === "session" ? "ic" : "ic gold"}>{i.kind === "session" ? <Ico.Hex /> : <Ico.Star />}</span>
+                    <span className={i.kind === "session" ? "ic" : "ic gold"}>{i.kind === "session" ? <Ico.Alke /> : <Ico.Star />}</span>
                     <span className="tx">
                       <b>{i.title}</b>
                       <span>{i.sub}</span>

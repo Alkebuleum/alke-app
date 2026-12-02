@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { I } from "./ob";
 import "./onb.css";
+import { Symbol, Tile } from "./symbol";
 
 /* The onboarding card (six steps). Every step is
    <Onb step label title sub footer>fields</Onb>: top bar, then one card with
@@ -8,27 +9,20 @@ import "./onb.css";
 
 export const STEPS = 6;
 
-export function Mark({ size = 18, color = "#8B6DFF", width = 7 }) {
-  return (
-    <svg width={size} height={size * 1.12} viewBox="0 0 100 112" fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M50 4 L94 29 L94 83 L50 108 L6 83 L6 29 Z" />
-      <line x1="50" y1="27" x2="50" y2="85" />
-      <path d="M24 44 L38 56 L24 68" />
-      <path d="M76 44 L62 56 L76 68" />
-    </svg>
-  );
+export function Mark({ size = 18, color = "var(--alke-gold)" }) {
+  return <Symbol size={size} color={color} />;
 }
 
 export function Lockup() {
   return (
     <span className="onb-lockup">
-      <Mark />
+      <Tile size={26} />
       ALKÉ NETWORK
     </span>
   );
 }
 
-/** The violet orb with the mark (splash, welcome, first session). */
+/** The orb with the mark (splash, welcome, first session). */
 export function Orb({ size = 176, ring = true }) {
   const inset = Math.round(size * 0.16);
   return (
@@ -36,7 +30,7 @@ export function Orb({ size = 176, ring = true }) {
       <span className="halo" />
       {ring ? <span className="ring" /> : null}
       <span className="core" style={{ inset }}>
-        <Mark size={Math.round(size * 0.37)} color="#FFFFFF" width={6} />
+        <Mark size={Math.round(size * 0.42)} color="var(--alke-ink)" />
       </span>
     </span>
   );
@@ -170,7 +164,7 @@ export function Invited({ name, initials }) {
         <small>{name ? "Invited by" : "Invite"}</small>
         <b>{name || "Your invite is saved"}</b>
       </span>
-      <span style={{ color: "#6EE7B7", display: "flex" }}>
+      <span style={{ color: "#F4F0E8", display: "flex" }}>
         <I.Check size={18} />
       </span>
     </div>

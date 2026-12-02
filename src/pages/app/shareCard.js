@@ -28,16 +28,16 @@ export async function makeShareCard({ name, streak, balanceC, todayC, nuruId }) 
   } catch {
     /* ignore */
   }
-  const font = (w, s) => `${w} ${s}px Inter, system-ui, sans-serif`;
+  const font = (w, s) => `${w} ${s}px "Space Grotesk", system-ui, sans-serif`;
 
   // Background
-  ctx.fillStyle = "#0A0A0F";
+  ctx.fillStyle = "#0B0F14";
   ctx.fillRect(0, 0, W, H);
   const g = ctx.createRadialGradient(W * 0.2, 0, 0, W * 0.2, 0, H * 0.9);
-  g.addColorStop(0, "#6A4BF0");
-  g.addColorStop(0.35, "#4B2DE0");
-  g.addColorStop(0.7, "#2A1690");
-  g.addColorStop(1, "#0A0A0F");
+  g.addColorStop(0, "#F4BB54");
+  g.addColorStop(0.35, "#F4BB54");
+  g.addColorStop(0.7, "#252C37");
+  g.addColorStop(1, "#0B0F14");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
@@ -74,11 +74,11 @@ export async function makeShareCard({ name, streak, balanceC, todayC, nuruId }) 
   ctx.font = font(800, big >= 1e8 ? 104 : 120);
   ctx.fillText(fmtAlke(toAlke(big)), 80, 640);
   ctx.font = font(600, 48);
-  ctx.fillStyle = "#E4DCFF";
+  ctx.fillStyle = "#FCD27C";
   ctx.fillText("ALKE Rewards · provisional", 80, 715);
   if (todayC > 0) {
     ctx.font = font(600, 40);
-    ctx.fillStyle = "#34D399";
+    ctx.fillStyle = "#F4F0E8";
     ctx.fillText(`+${fmtAlke(toAlke(todayC))} ALKE drilled today (est.)`, 80, 790);
   }
 
@@ -90,7 +90,7 @@ export async function makeShareCard({ name, streak, balanceC, todayC, nuruId }) 
   ctx.font = font(700, 40);
   ctx.fillText("Join me on ALKE", 120, 1072);
   ctx.font = font(500, 34);
-  ctx.fillStyle = "#B4A2FF";
+  ctx.fillStyle = "#FCD27C";
   ctx.fillText(inviteLink(nuruId).replace("https://", ""), 120, 1124);
 
   ctx.font = font(400, 26);

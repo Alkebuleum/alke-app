@@ -126,8 +126,8 @@ export default function FirstSession() {
       }
     >
       {scene}
-      <label className="onb-check" style={{ alignItems: "center", justifyContent: "center", color: human ? "#6EE7B7" : "#D8D5E2" }}>
-        <input type="checkbox" checked={human} onChange={(e) => setHuman(e.target.checked)} style={{ width: 20, height: 20, accentColor: "#6EE7B7" }} />
+      <label className="onb-check" style={{ alignItems: "center", justifyContent: "center", color: human ? "#F4F0E8" : "#D3D8DE" }}>
+        <input type="checkbox" checked={human} onChange={(e) => setHuman(e.target.checked)} style={{ width: 20, height: 20, accentColor: "#F4F0E8" }} />
         <span style={{ fontSize: 15, fontWeight: 600 }}>I'm a person, not a bot</span>
       </label>
       <p className="onb-note center">Drilling is app participation. Nothing runs on your phone and it doesn't use your battery.</p>

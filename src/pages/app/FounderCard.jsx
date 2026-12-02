@@ -121,7 +121,7 @@ function MatchVideo() {
         {v.poster ? <img src={v.poster} alt="" loading="lazy" /> : null}
         <span className="play" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24">
-            <path d="M8 5.5v13l11-6.5z" fill="#1C1030" />
+            <path d="M8 5.5v13l11-6.5z" fill="#1A1F26" />
           </svg>
         </span>
         <span className="len num">{mmss(v.secs)}</span>

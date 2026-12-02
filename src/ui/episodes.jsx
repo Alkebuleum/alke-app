@@ -48,7 +48,7 @@ export function Episodes({ start = 0 }) {
           )}
           <span className="play" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24">
-              <path d="M8 5.5v13l11-6.5z" fill="#1C1030" />
+              <path d="M8 5.5v13l11-6.5z" fill="#1A1F26" />
             </svg>
           </span>
           <span className="n" aria-hidden="true">

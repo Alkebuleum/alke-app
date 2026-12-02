@@ -19,7 +19,7 @@ export function Series() {
                 <img src={e.poster} alt="" loading="lazy" width="640" height="360" />
                 <span className="play" aria-hidden="true">
                   <svg width="16" height="16" viewBox="0 0 24 24">
-                    <path d="M8 5.5v13l11-6.5z" fill="#1C1030" />
+                    <path d="M8 5.5v13l11-6.5z" fill="#1A1F26" />
                   </svg>
                 </span>
                 <span className="len num">{mmss(e.secs)}</span>

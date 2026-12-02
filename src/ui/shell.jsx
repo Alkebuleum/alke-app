@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MarkPaths } from "./ob";
 import "./ob.css";
+import { Symbol, Tile } from "./symbol";
 
 /* Member app shell: app bar · scrolling content · tab bar.
    Shares the onboarding tokens (ob.css). */
@@ -65,18 +66,7 @@ export function TabBar({ active }) {
           return (
             <Link key={id} to={to} className="ob-tab ob-tab-drill" aria-current={active === id ? "page" : undefined}>
               <span className="hex" aria-hidden="true">
-                <svg viewBox="0 0 100 112" width="40" height="45">
-                  <defs>
-                    <linearGradient id="tabDrill" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stopColor="#8D70FF" />
-                      <stop offset="1" stopColor="#6141F0" />
-                    </linearGradient>
-                  </defs>
-                  <path d="M50 4 L94 29 L94 83 L50 108 L6 83 L6 29 Z" fill="url(#tabDrill)" stroke="rgba(255,255,255,.22)" strokeWidth="3" strokeLinejoin="round" />
-                  <g transform="translate(50 56) scale(.5) translate(-50 -56)">
-                    <MarkPaths stroke="#fff" width={9} />
-                  </g>
-                </svg>
+                <Tile size={44} tile="var(--alke-gold)" radius={0.3} />
               </span>
               {label}
             </Link>
@@ -169,7 +159,7 @@ export function Row({ to, onClick, icon, tone, title, sub, end, chevron = !!to, 
 }
 
 /** Session ring: progress arc + the ALKÉ mark (or children) in the middle. */
-export function Ring({ size = 64, fraction = 0, stroke = 5, active, color = "#7C5CFF", track = "rgba(255,255,255,.08)", mark, children }) {
+export function Ring({ size = 64, fraction = 0, stroke = 5, active, color = "#F4BB54", track = "rgba(255,255,255,.08)", mark, children }) {
   const r = 50 - stroke / 2 - 1;
   const c = 2 * Math.PI * r;
   return (
@@ -183,7 +173,7 @@ export function Ring({ size = 64, fraction = 0, stroke = 5, active, color = "#7C
       <span className="mid">
         {children || (
           <svg viewBox="0 0 100 112" aria-hidden="true" style={{ width: "36%", height: "auto" }}>
-            <MarkPaths stroke={mark || (active ? "#B4A2FF" : "#71717A")} width={7} />
+            <MarkPaths stroke={mark || (active ? "#FCD27C" : "#71717A")} width={7} />
           </svg>
         )}
       </span>
@@ -264,6 +254,8 @@ export const Ico = {
     18,
   ),
   Hex: icon(<path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z" />, 18),
+  // The ALKÉ symbol, for drills (the Hex icon is the ALKE Hex game's).
+  Alke: ({ size = 18 }) => <Symbol size={size} />,
   Bolt: icon(<path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z" />, 18),
   Trophy: icon(<path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4.5a2.5 2.5 0 0 0 2.6 3.4M17 6h2.5a2.5 2.5 0 0 1-2.6 3.4M12 13v4M8.5 20.5h7M9.5 17h5v3.5h-5z" />, 18),
   History: icon(<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v4h4M12 8v4l3 2" />, 18),

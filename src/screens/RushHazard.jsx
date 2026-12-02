@@ -30,13 +30,13 @@ class Logic extends DCLogic {
       reset: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4',
       glitch: 'M4 6.5h9M15.5 6.5H20M4 12h4M10.5 12H20M4 17.5h11M17.5 17.5H20'
     };
-    const gold = { fill: '#16132C', edge: 'rgba(242,198,107,.6)', ink: '#F2C66B' };
-    const bad = { fill: '#2A0E18', edge: 'rgba(255,138,154,.7)', ink: '#FF8A9A', bad: true };
+    const gold = { fill: '#1A1F25', edge: 'rgba(244, 187, 84, 0.6)', ink: '#F4BB54' };
+    const bad = { fill: '#2A0E18', edge: 'rgba(242, 118, 107, 0.7)', ink: '#F2766B', bad: true };
     return {
       xp20: Object.assign({ name: '+20 XP', glyph: '+20' }, gold),
       xp50: Object.assign({ name: '+50 XP', glyph: '+50' }, gold),
       xp100: { name: '+100 XP', glyph: '+100', fill: '#3A2A12', edge: '#F7D58A', ink: '#FCE7B5' },
-      boost: { name: 'Boost', glyph: '×2', fill: '#201A46', edge: 'rgba(198,182,255,.8)', ink: '#C6B6FF' },
+      boost: { name: 'Boost', glyph: '×2', fill: '#272F39', edge: 'rgba(244, 240, 232, 0.32)', ink: '#F4F0E8' },
       shield: { name: 'Shield', icon: I.shield, fill: '#0F231E', edge: 'rgba(110,231,183,.75)', ink: '#6EE7B7' },
       spin: { name: 'Bonus spin', icon: I.spin, fill: '#111B37', edge: 'rgba(143,178,255,.75)', ink: '#8FB2FF' },
       streak: { name: 'Streak bonus', icon: I.streak, fill: '#23170D', edge: 'rgba(247,178,103,.75)', ink: '#F7B267' },
@@ -76,12 +76,12 @@ class Logic extends DCLogic {
     stopsSrc.forEach((s, i) => { if (s.at > peak) { peak = s.at; peakAt = i + 1; } });
     const stops = stopsSrc.map((s, i) => {
       const k = K[s.k] || K.xp20;
-      let label = k.name, value = '', valInk = '#A9A6B6', nameInk = '#F7F5F2';
-      if (s.tone === 'good') { label = s.k === 'streak' ? 'Streak bonus' : s.k === 'mystery' ? 'Mystery' : 'XP node'; value = '+' + s.d + (s.mult > 1 ? ' (×' + s.mult + ')' : ''); valInk = '#F2C66B'; }
-      else if (s.tone === 'power') { label = s.k === 'boost' ? 'Boost armed' : s.k === 'shield' ? 'Shield up' : s.k === 'spin' ? 'Bonus spin' : 'Mystery power'; value = s.k === 'boost' ? '×2' : '—'; valInk = '#C6B6FF'; }
+      let label = k.name, value = '', valInk = '#A9B0BA', nameInk = '#F4F0E8';
+      if (s.tone === 'good') { label = s.k === 'streak' ? 'Streak bonus' : s.k === 'mystery' ? 'Mystery' : 'XP node'; value = '+' + s.d + (s.mult > 1 ? ' (×' + s.mult + ')' : ''); valInk = '#F4BB54'; }
+      else if (s.tone === 'power') { label = s.k === 'boost' ? 'Boost armed' : s.k === 'shield' ? 'Shield up' : s.k === 'spin' ? 'Bonus spin' : 'Mystery power'; value = s.k === 'boost' ? '×2' : '—'; valInk = '#F4F0E8'; }
       else if (s.tone === 'blocked') { label = k.name + ', blocked'; value = 'Shield'; valInk = '#6EE7B7'; }
       else if (s.tone === 'miss') { label = k.name + ', nothing lost'; value = '0'; }
-      else { label = k.name; value = s.d < 0 ? '−' + (-s.d) : s.k === 'drain' ? '−1 shield' : '—'; valInk = '#FF8A9A'; nameInk = '#FF8A9A'; }
+      else { label = k.name; value = s.d < 0 ? '−' + (-s.d) : s.k === 'drain' ? '−1 shield' : '—'; valInk = '#F2766B'; nameInk = '#F2766B'; }
       const glyph = k.glyph || '';
       return {
         n: String(i + 1).padStart(2, '0'),
@@ -166,10 +166,10 @@ export default class RushHazard extends Logic {
               <li key={s.n}>
                 <Row
                   icon={<span className="num" style={{ fontSize: 13, fontWeight: 700 }}>{s.n}</span>}
-                  tone={s.nameInk === "#FF8A9A" ? "plain" : "plain"}
-                  title={<span style={{ color: s.nameInk === "#FF8A9A" ? "var(--danger)" : undefined }}>{s.label}</span>}
+                  tone={s.nameInk === "#F2766B" ? "plain" : "plain"}
+                  title={<span style={{ color: s.nameInk === "#F2766B" ? "var(--danger)" : undefined }}>{s.label}</span>}
                   sub={s.hold}
-                  end={<b className="num" style={{ color: s.valInk === "#F2C66B" ? "var(--gold)" : s.valInk === "#FF8A9A" ? "var(--danger)" : s.valInk === "#6EE7B7" ? "var(--success)" : "var(--text-2)" }}>{s.value}</b>}
+                  end={<b className="num" style={{ color: s.valInk === "#F4BB54" ? "var(--gold)" : s.valInk === "#F2766B" ? "var(--danger)" : s.valInk === "#6EE7B7" ? "var(--success)" : "var(--text-2)" }}>{s.value}</b>}
                 />
               </li>
             ))}

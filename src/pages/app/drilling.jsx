@@ -452,7 +452,7 @@ const Crystal = ({ size = 34, fill = "coinFill" }) => (
   <svg viewBox="0 0 100 112" width={size} height={Math.round(size * 1.12)} aria-hidden="true">
     <path d="M50 2 L96 28 L96 84 L50 110 L4 84 L4 28 Z" fill={`url(#${fill})`} stroke="#FFF7DE" strokeWidth="5" strokeLinejoin="round" />
     <g transform="translate(50 56) scale(.55) translate(-50 -56)">
-      <MarkPaths stroke="#4B2DE0" width={11} />
+      <MarkPaths stroke="#F4BB54" width={11} />
     </g>
   </svg>
 );

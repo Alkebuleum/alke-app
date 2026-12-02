@@ -1,31 +1,31 @@
 /* ALKÉ app UI kit — tokens and components from the app design system. */
 :root {
-  --bg: #08070D;
-  --text: #F7F5F2;
-  --muted: #A9A6B6;
-  --faint: #8C8999;
-  --soft: #D8D5E2;
-  --lilac: #C6B6FF;
-  --violet: #8B6DFF;
-  --mint: #6EE7B7;
-  --red: #FF8A9A;
-  --gold: #F2C66B;
+  --bg: #0B0F14;
+  --text: #F4F0E8;
+  --muted: #A9B0BA;
+  --faint: #8C949E;
+  --soft: #D3D8DE;
+  --lilac: #FCD27C;
+  --violet: #F4BB54;
+  --mint: #F4F0E8;
+  --red: #F2766B;
+  --gold: #F4BB54;
   --line: rgba(255, 255, 255, .08);
   --line-2: rgba(255, 255, 255, .12);
-  --grad: linear-gradient(135deg, #7A55FA 0%, #6236F5 50%, #5530E8 100%);
+  --grad: linear-gradient(135deg, #F4BB54 0%, #F4BB54 50%, #F4BB54 100%);
   --display: "Space Grotesk", Inter, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 
 .ui-screen {
   position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden;
   background-color: var(--bg);
-  background-image: radial-gradient(90% 46% at 50% -6%, rgba(110, 72, 255, .36) 0%, rgba(110, 72, 255, 0) 72%);
-  color: var(--text); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  background-image: radial-gradient(90% 46% at 50% -6%, rgba(244, 187, 84, 0.144) 0%, rgba(244, 187, 84, 0) 72%);
+  color: var(--text); font-family: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 .ui-screen.glow {
-  background-image: radial-gradient(90% 46% at 50% -6%, rgba(110, 72, 255, .36) 0%, rgba(110, 72, 255, 0) 72%),
-    radial-gradient(70% 34% at 50% 38%, rgba(94, 58, 255, .22) 0%, rgba(94, 58, 255, 0) 70%);
+  background-image: radial-gradient(90% 46% at 50% -6%, rgba(244, 187, 84, 0.144) 0%, rgba(244, 187, 84, 0) 72%),
+    radial-gradient(70% 34% at 50% 38%, rgba(244, 187, 84, 0.088) 0%, rgba(244, 187, 84, 0) 70%);
 }
 .ui-body { flex: 1; overflow-y: auto; padding: 0 20px 20px; display: flex; flex-direction: column; gap: 18px; }
 .ui-foot { padding: 12px 20px max(34px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
@@ -35,7 +35,7 @@
 .ui-step { text-align: center; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--faint); text-transform: uppercase; }
 .ui-progress { margin: 8px 20px 24px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .ui-progress span { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .1); }
-.ui-progress span.on { background: linear-gradient(90deg, #C6B6FF, #8B6DFF); }
+.ui-progress span.on { background: linear-gradient(90deg, #FCD27C, #F4BB54); }
 .ui-round { width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); display: flex; align-items: center; justify-content: center; color: var(--text); text-decoration: none; box-sizing: border-box; padding: 0; }
 .ui-round:hover { color: var(--text); background: rgba(255, 255, 255, .1); }
 
@@ -46,7 +46,7 @@
 
 /* buttons */
 .ui-btn { height: 56px; width: 100%; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; font-weight: 600; text-decoration: none; box-sizing: border-box; border: 0; cursor: pointer; transition: filter .15s ease, background-color .15s ease, opacity .15s ease; }
-.ui-btn.primary { background: var(--grad); color: #fff; box-shadow: 0 14px 32px -12px rgba(110, 72, 255, .85), inset 0 1px 0 rgba(255, 255, 255, .22); }
+.ui-btn.primary { background: var(--grad); color: #fff; box-shadow: 0 14px 32px -12px rgba(244, 187, 84, 0.34), inset 0 1px 0 rgba(255, 255, 255, .22); }
 .ui-btn.primary:hover { filter: brightness(1.07); color: #fff; }
 .ui-btn.secondary { background: rgba(255, 255, 255, .06); border: 1px solid var(--line-2); color: var(--text); height: 54px; font-size: 15px; }
 .ui-btn.secondary:hover { background: rgba(255, 255, 255, .1); color: var(--text); }
@@ -64,22 +64,45 @@
 .ui-field { display: flex; flex-direction: column; gap: 8px; }
 .ui-label { font-size: 13px; font-weight: 500; color: var(--muted); }
 .ui-label small { color: var(--faint); font-size: 13px; }
-.ui-input { height: 56px; box-sizing: border-box; padding: 0 18px; border-radius: 18px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .04); color: var(--text); font-size: 16px; outline: none; display: flex; align-items: center; gap: 6px; width: 100%; }
+.ui-input { height: 56px; box-sizing: border-box; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .04); color: var(--text); font-size: 16px; outline: none; display: flex; align-items: center; gap: 6px; width: 100%; }
 .ui-input input { flex: 1; min-width: 0; border: 0; background: transparent; color: inherit; font-size: 16px; outline: none; height: 100%; padding: 0; }
-.ui-input:focus-within, input.ui-input:focus { border-color: rgba(160, 138, 255, .55); background: rgba(139, 109, 255, .07); box-shadow: 0 0 0 4px rgba(139, 109, 255, .1); }
-.ui-input.bad { border-color: rgba(255, 138, 154, .6); }
+.ui-input:focus-within, input.ui-input:focus { border-color: rgba(252, 210, 124, 0.22); background: rgba(244, 187, 84, 0.049); box-shadow: 0 0 0 4px rgba(244, 187, 84, 0.07); }
+.ui-input.bad { border-color: rgba(242, 118, 107, 0.6); }
 .ui-input .pre { color: var(--faint); font-size: 16px; }
 .ui-input.mono input, input.ui-input.mono { font-family: var(--mono); font-size: 15px; letter-spacing: .06em; }
 .ui-hint { font-size: 12px; line-height: 17px; color: var(--faint); }
 .ui-ok { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mint); }
 .ui-err { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 18px; color: var(--red); }
-.ui-alert { padding: 14px 16px; border-radius: 18px; background: rgba(255, 92, 122, .08); border: 1px solid rgba(255, 138, 154, .3); color: #FFD3DA; font-size: 14px; line-height: 20px; }
-.ui-info { padding: 14px 16px; border-radius: 18px; background: rgba(139, 109, 255, .08); border: 1px solid rgba(160, 138, 255, .3); color: var(--soft); font-size: 14px; line-height: 20px; }
+.ui-alert { padding: 14px 16px; border-radius: 12px; background: rgba(255, 92, 122, .08); border: 1px solid rgba(242, 118, 107, 0.3); color: #FBD5D0; font-size: 14px; line-height: 20px; }
+.ui-info { padding: 14px 16px; border-radius: 12px; background: rgba(244, 187, 84, 0.056); border: 1px solid rgba(252, 210, 124, 0.12); color: var(--soft); font-size: 14px; line-height: 20px; }
 .ui-eye { border: 0; background: transparent; color: var(--faint); padding: 6px; display: flex; cursor: pointer; }
 .ui-link { border: 0; background: transparent; padding: 0; color: var(--lilac); font-weight: 600; font-size: inherit; cursor: pointer; }
 
 /* card list */
-.ui-card { border-radius: 24px; background: linear-gradient(180deg, rgba(255, 255, 255, .065), rgba(255, 255, 255, .02)); border: 1px solid var(--line); }
+.ui-card { border-radius: 12px; background: linear-gradient(180deg, rgba(255, 255, 255, .065), rgba(255, 255, 255, .02)); border: 1px solid var(--line); }
 
 /* loading screen */
 .ui-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+
+/* ══ Lattice layer: the ALKÉ Lattice look (src/ui/tokens.css). Kept last so it wins. */
+:root {
+  --bg: var(--alke-ink); --text: var(--alke-cream); --muted: var(--alke-haze); --faint: var(--alke-fog); --soft: var(--alke-haze);
+  --lilac: var(--alke-gold-light); --violet: var(--alke-gold); --mint: var(--alke-cream); --red: var(--alke-danger); --gold: var(--alke-gold);
+  --line: var(--alke-line-soft); --line-2: var(--alke-line); --grad: var(--alke-gold);
+  --display: var(--alke-font-sans); --mono: var(--alke-font-mono); --sans: var(--alke-font-sans);
+}
+.ui-screen, .ui-screen.glow {
+  font-family: var(--alke-font-sans);
+  background-image: radial-gradient(circle, rgba(244, 240, 232, .06) 1px, transparent 1.3px);
+  background-size: 12px 12px;
+}
+.ui-progress span.on { background: var(--alke-gold); }
+.ui-round { border-radius: var(--alke-radius-button); background: transparent; border-color: var(--alke-line); }
+.ui-btn { border-radius: var(--alke-radius-button); }
+.ui-btn.primary, .ui-btn.primary:hover { background: var(--alke-gold); color: var(--alke-ink); box-shadow: none; filter: none; }
+.ui-btn.primary:hover { background: var(--alke-gold-light); }
+.ui-btn.secondary { background: transparent; border-color: var(--alke-line-strong); }
+.ui-input { border-radius: var(--alke-radius-button); border-color: var(--alke-line-strong); background: rgba(244, 240, 232, .03); }
+.ui-input:focus-within, input.ui-input:focus { border-color: var(--alke-gold-light); background: rgba(244, 240, 232, .03); box-shadow: none; }
+.ui-info { background: rgba(244, 240, 232, .04); border-color: var(--alke-line); }
+.ui-card { background: rgba(244, 240, 232, .03); border-color: var(--alke-line); border-radius: var(--alke-radius-card); }

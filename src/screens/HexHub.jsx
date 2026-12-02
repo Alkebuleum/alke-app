@@ -28,9 +28,9 @@ class Logic extends DCLogic {
           ['hard', 'mark', 10, 21, 150], ['hard', 'mark', 10, 21, 140], ['hard', 'mark', 11, 21, 130]
         ],
         tier: {
-          easy: { name: 'Easy', xp: 30, edge: '#B9A6FF', fill: 'linear-gradient(160deg,#7A55FA,#4C2BD9)', ink: '#FFFFFF' },
+          easy: { name: 'Easy', xp: 30, edge: '#F4F0E8', fill: 'linear-gradient(160deg,#D3D8DE,#D3D8DE)', ink: '#FFFFFF' },
           mid: { name: 'Intermediate', xp: 60, edge: '#B5CCFF', fill: 'linear-gradient(160deg,#3B74E6,#24479E)', ink: '#FFFFFF' },
-          hard: { name: 'Advanced', xp: 100, edge: '#FCE7B5', fill: 'linear-gradient(160deg,#F2C66B,#C98A1E)', ink: '#1A1205' }
+          hard: { name: 'Advanced', xp: 100, edge: '#FCE7B5', fill: 'linear-gradient(160deg,#F4BB54,#C98A1E)', ink: '#1A1205' }
         },
         pieces: { frame: 6, spine: 7, mark: 11 },
         title: { frame: 'Build the frame', spine: 'Frame and spine', mark: 'The full mark' }
@@ -116,16 +116,16 @@ class Logic extends DCLogic {
     const left = Math.max(0, Math.floor((midnight - now) / 1000));
     const resetIn = this.pad(Math.floor(left / 3600)) + ':' + this.pad(Math.floor((left % 3600) / 60)) + ':' + this.pad(left % 60);
     let dailyStatus = 'Not played yet';
-    let dailyDot = '#8C8999';
+    let dailyDot = '#8C949E';
     if (d && d.result === 'won') {
       dailyStatus = 'Won · +' + d.xp + ' XP in ' + this.mmss(d.time);
-      dailyDot = '#F2C66B';
+      dailyDot = '#F4BB54';
     } else if (d && d.result === 'lost') {
       dailyStatus = 'Lost · back tomorrow';
-      dailyDot = '#FF8A9A';
+      dailyDot = '#F2766B';
     } else if (d) {
       dailyStatus = 'Scored try used';
-      dailyDot = '#FF8A9A';
+      dailyDot = '#F2766B';
     }
 
     const levels = M.lv.map((x, i) => {
@@ -134,15 +134,15 @@ class Logic extends DCLogic {
       const st = stars[n] || 0;
       const open = all || n <= unlocked;
       const cur = open && n === next && !st;
-      const on = (k) => (st >= k ? '#F2C66B' : 'rgba(255,255,255,.14)');
+      const on = (k) => (st >= k ? '#F4BB54' : 'rgba(255,255,255,.14)');
       return {
         n: String(n),
         open: open,
         locked: !open,
         label: open ? 'Level ' + n + ', ' + t.name + (st ? ', ' + st + ' of 3 stars' : cur ? ', next up' : '') : 'Level ' + n + ', locked',
-        edge: st ? t.edge : cur ? 'linear-gradient(160deg,#F7D58A,#C98A1E)' : 'rgba(198,182,255,.35)',
-        fill: st ? t.fill : '#15112A',
-        ink: st ? t.ink : cur ? '#F2C66B' : '#F7F5F2',
+        edge: st ? t.edge : cur ? 'linear-gradient(160deg,#F7D58A,#C98A1E)' : 'rgba(244, 240, 232, 0.14)',
+        fill: st ? t.fill : '#181D23',
+        ink: st ? t.ink : cur ? '#F4BB54' : '#F4F0E8',
         anim: cur ? 'hxPulse 2.4s ease-in-out infinite' : 'none',
         s1: on(1),
         s2: on(2),
@@ -167,8 +167,8 @@ class Logic extends DCLogic {
       fill: got[b[0]] ? 'url(#hbGold)' : 'rgba(255,255,255,.03)',
       stroke: got[b[0]] ? '#FCE7B5' : 'rgba(255,255,255,.18)',
       dash: got[b[0]] ? 'none' : '7 7',
-      ink: got[b[0]] ? '#3A2605' : '#6E6A82',
-      color: got[b[0]] ? '#F7F5F2' : '#A9A6B6'
+      ink: got[b[0]] ? '#3A2605' : '#6B737E',
+      color: got[b[0]] ? '#F4F0E8' : '#A9B0BA'
     }));
 
     const rounds = (prog.history || []).slice(0, 4).map((h) => {
@@ -177,9 +177,9 @@ class Logic extends DCLogic {
         title: (h.kind === 'daily' ? 'Daily #' + (h.day || '') : 'Level ' + h.level) + ' · ' + (won ? 'Won' : 'Lost'),
         when: this.when(h.t),
         amt: won ? '+' + h.xp + ' XP banked' : (h.xp ? Math.abs(h.xp) + ' unbanked XP lost' : 'Nothing banked'),
-        amtColor: won ? '#F2C66B' : '#FF8A9A',
-        tint: won ? 'rgba(242,198,107,.14)' : 'rgba(255,138,154,.12)',
-        ink: won ? '#F2C66B' : '#FF8A9A',
+        amtColor: won ? '#F4BB54' : '#F2766B',
+        tint: won ? 'rgba(244, 187, 84, 0.14)' : 'rgba(242, 118, 107, 0.12)',
+        ink: won ? '#F4BB54' : '#F2766B',
         icon: won ? 'm5 12.5 4.5 4.5L19 7.5' : 'M6.5 6.5l11 11M17.5 6.5l-11 11'
       };
     });
@@ -187,7 +187,7 @@ class Logic extends DCLogic {
     // Today's real board (alke_scores via the Boards wrapper), without my own row.
     const PB = this.props || {};
     const me = PB.me || {};
-    const look = PB.look || (() => ({ ini: '?', grad: 'linear-gradient(135deg,#C6B6FF,#7A55FA)' }));
+    const look = PB.look || (() => ({ ini: '?', grad: 'linear-gradient(135deg,#F4F0E8,#D3D8DE)' }));
     const others = ((PB.boards && PB.boards.hexToday) || []).filter((r) => r.id !== me.id).map((r) => Object.assign({ u: r.name || 'Alker', xp: r.hexDaily || 0, time: r.hexDailyTime || 0 }, look(r.name || r.id)));
     const mine = d && d.result === 'won' ? Object.assign({ u: 'You', xp: d.xp, time: d.time || 0, me: true }, look(me.name || me.id)) : null;
     const list = others.concat(mine ? [mine] : []).sort((a, b) => b.xp - a.xp || a.time - b.time);
@@ -198,8 +198,8 @@ class Logic extends DCLogic {
       grad: p.grad,
       xp: p.xp + ' XP',
       meta: this.mmss(p.time) + ' · daily board',
-      bg: p.me ? 'rgba(242,198,107,.08)' : 'transparent',
-      rankColor: i === 0 ? '#F2C66B' : i === 1 ? '#D8D5E2' : '#E0A577'
+      bg: p.me ? 'rgba(244, 187, 84, 0.08)' : 'transparent',
+      rankColor: i === 0 ? '#F4BB54' : i === 1 ? '#D3D8DE' : '#E0A577'
     }));
     const myRank = mine ? list.indexOf(mine) + 1 : 0;
 
@@ -287,12 +287,12 @@ export default class HexHub extends Logic {
           <div className="ob-levels">
             {$.levels.map((lv) =>
               lv.open ? (
-                <Link key={lv.n} to="/games/hex/play" onClick={lv.pick} aria-label={lv.label} ref={lv.anim !== "none" ? (el) => { if (el && !this._shown) { this._shown = true; const box = el.parentNode; box.scrollLeft += el.getBoundingClientRect().left - box.getBoundingClientRect().left - 16; } } : undefined} className={`ob-level${lv.s1 === "#F2C66B" ? " done" : ""}${lv.anim !== "none" ? " cur" : ""}`}>
+                <Link key={lv.n} to="/games/hex/play" onClick={lv.pick} aria-label={lv.label} ref={lv.anim !== "none" ? (el) => { if (el && !this._shown) { this._shown = true; const box = el.parentNode; box.scrollLeft += el.getBoundingClientRect().left - box.getBoundingClientRect().left - 16; } } : undefined} className={`ob-level${lv.s1 === "#F4BB54" ? " done" : ""}${lv.anim !== "none" ? " cur" : ""}`}>
                   {lv.n}
                   <span className="stars" aria-hidden="true">
-                    <i className={lv.s1 === "#F2C66B" ? "on" : ""} />
-                    <i className={lv.s2 === "#F2C66B" ? "on" : ""} />
-                    <i className={lv.s3 === "#F2C66B" ? "on" : ""} />
+                    <i className={lv.s1 === "#F4BB54" ? "on" : ""} />
+                    <i className={lv.s2 === "#F4BB54" ? "on" : ""} />
+                    <i className={lv.s3 === "#F4BB54" ? "on" : ""} />
                   </span>
                 </Link>
               ) : (
@@ -330,10 +330,10 @@ export default class HexHub extends Logic {
                         <path d={r.icon} />
                       </svg>
                     }
-                    tone={r.amtColor === "#F2C66B" ? "gold" : "plain"}
+                    tone={r.amtColor === "#F4BB54" ? "gold" : "plain"}
                     title={r.title}
                     sub={r.when}
-                    end={<span style={{ color: r.amtColor === "#F2C66B" ? "var(--gold)" : "var(--text-3)", fontSize: 13 }}>{r.amt}</span>}
+                    end={<span style={{ color: r.amtColor === "#F4BB54" ? "var(--gold)" : "var(--text-3)", fontSize: 13 }}>{r.amt}</span>}
                   />
                 </li>
               ))}
