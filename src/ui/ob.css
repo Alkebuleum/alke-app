@@ -1083,3 +1083,8 @@ a.ob-row:active, button.ob-row:active { background: rgba(255, 255, 255, .04); }
 .ob-founder, .ob-games-hero { background: var(--panel); border-color: var(--alke-line-gold); }
 .ob-games-hero .lbl { color: var(--alke-mist); letter-spacing: .12em; }
 .ob .ob-game { background: var(--panel); }
+/* The drill tile rises above the tab bar. Keep the bar on its own layer above the scrolling
+   content, or phones (iOS Safari, in-app browsers) draw the content over the tile's top. */
+.ob-tabs { position: relative; z-index: 5; isolation: isolate; }
+.ob-tab-drill .hex { position: relative; z-index: 1; }
+.ob-scroll { isolation: isolate; }
