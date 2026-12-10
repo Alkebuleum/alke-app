@@ -22,7 +22,7 @@ import { notify, sendGameAlerts, sendSessionReminders } from "./notify.js";
 import { adminAction as ambassadorAdmin, memberAction as ambassadorAction } from "./ambassador.js";
 import { decideReview, handleStripeEvent, isAdmin, listReviews, startVerification, submitManual } from "./verification.js";
 import { deleteMembership } from "./account.js";
-import { createAccount, reserveAlkerId, sendCode, verifyCode } from "./signup.js";
+import { addEmail, createAccount, reserveAlkerId, sendCode, verifyCode } from "./signup.js";
 import { communityStatus, creditCommunity } from "./community.js";
 
 /* Secrets (firebase functions:secrets:set NAME):
@@ -183,6 +183,9 @@ export const alkeEmailVerify = onCall(async (req) => verifyCode(db, req.data || 
 
 /** Creates the email + password login, already verified, from a ticket. */
 export const alkeCreateAccount = onCall(async (req) => createAccount(db, req.data || {}));
+
+/** Puts a confirmed email (code checked) on a sign-in that has none, e.g. a wallet person from Nuru. */
+export const alkeAddEmail = onCall(async (req) => addEmail(db, req.data || {}, req.auth || null));
 
 /** The member's reserved Alker ID (ALK-0000-0000-0000), reserved on the first call.
     Only the server writes it or its Nuru ID / AIN link (alke_config, and a

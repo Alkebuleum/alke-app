@@ -203,6 +203,41 @@ export async function createAccount(db, data) {
   return { email };
 }
 
+/* ── Adding an email to a sign-in that has none ──────────────────────────
+ * Someone who came in through Nuru's hand-off with only a wallet key has no
+ * email. ALKE needs a confirmed one before they join or drill: the code
+ * proves the address, then it's put on their own sign-in (same uid, same
+ * Nuru person). An address that already belongs to another sign-in is
+ * refused; if that sign-in is theirs too (the same Nuru person), they're
+ * told to use it instead. */
+export async function addEmail(db, data, signedIn) {
+  if (!signedIn?.uid) throw new HttpsError("unauthenticated", "Sign in first.");
+  const email = needEmail(data?.email);
+  const me = await getAuth().getUser(signedIn.uid);
+  if (me.email && me.emailVerified) return { status: "verified", email: me.email };
+
+  await useCode(db, email, data?.code);
+
+  const other = await userByEmail(email);
+  if (other && other.uid !== me.uid) {
+    const mine = (await db.doc(`nuru_logins/${other.uid}`).get()).get("nuruId");
+    if (mine && mine === signedIn.token?.nid) {
+      const providers = other.providerData.map((p) => p.providerId);
+      const how = providers.includes("google.com") ? "Google" : providers.includes("apple.com") ? "Apple" : "this email and its password";
+      throw new HttpsError("failed-precondition", `This email is already on your account. Sign in to ALKÉ with ${how} instead.`);
+    }
+    throw new HttpsError("already-exists", "This email belongs to another account. Use a different email.");
+  }
+
+  try {
+    await getAuth().updateUser(me.uid, { email, emailVerified: true });
+  } catch (e) {
+    if (e?.code === "auth/email-already-exists") throw new HttpsError("already-exists", "This email belongs to another account. Use a different email.");
+    throw e;
+  }
+  return { status: "added", email };
+}
+
 /* ── Alker ID ────────────────────────────────────────────────────────── */
 
 const newAlkerId = () => `ALK-${[0, 1, 2].map(() => String(randomInt(0, 10000)).padStart(4, "0")).join("-")}`;

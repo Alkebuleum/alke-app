@@ -14,6 +14,7 @@ export const AuthContext = createContext(null);
 export const STEPS = {
   signedOut: "/welcome",
   verifyEmail: "/verify-email",
+  addEmail: "/add-email",
   profile: "/create-account",
   rules: "/rules",
   alkerId: "/alker-id",
@@ -27,6 +28,9 @@ function stepFor(s) {
   if (!s.user) return "signedOut";
   if (s.needsVerify) return "verifyEmail";
   if (!s.nuruId || s.member === undefined) return s.error ? "error" : null; // null = still loading
+  // No confirmed email (a wallet person from Nuru's hand-off): add one before
+  // joining or drilling. Members who already joined without one stop here too.
+  if (!hasConfirmedEmail(s.user)) return "addEmail";
   if (!s.member?.username) return "profile";
   if (!s.member.rulesAcceptedAt) return "rules"; // members from before the terms moved into step 2
   if (!s.member.onboardedAt) {
@@ -37,6 +41,7 @@ function stepFor(s) {
   return "done";
 }
 
+const hasConfirmedEmail = (u) => !!u && !!u.email && u.emailVerified === true;
 const needsVerification = (u) => !!u && !u.emailVerified && u.providerData.some((p) => p.providerId === "password");
 
 export function AuthProvider({ children }) {

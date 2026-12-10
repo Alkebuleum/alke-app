@@ -19,6 +19,16 @@ export const sendEmailCode = (email) => call("alkeEmailCode")({ email: email.tri
 export const verifyEmailCode = (email, code) => call("alkeEmailVerify")({ email: email.trim().toLowerCase(), code });
 export const reserveAlkerId = () => call("alkeAlkerId")({});
 
+/** Puts the confirmed email on the signed-in person (who had none), then
+    reloads the sign-in so the app sees it. */
+export async function addEmailToAccount(email, code) {
+  await call("alkeAddEmail")({ email: email.trim().toLowerCase(), code });
+  if (auth.currentUser) {
+    await auth.currentUser.reload();
+    await auth.currentUser.getIdToken(true);
+  }
+}
+
 /** Creates the verified email + password login from the ticket, then signs in. */
 export async function createAccount({ ticket, email, password, name }) {
   await call("alkeCreateAccount")({ ticket, password, name });

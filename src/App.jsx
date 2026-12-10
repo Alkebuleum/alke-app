@@ -15,6 +15,7 @@ import Splash from "./pages/onboarding/Splash";
 // First run: the six-step card (see AuthProvider STEPS).
 const SignUp = lazy(() => import("./pages/onboarding/SignUp"));
 const VerifyEmail = lazy(() => import("./pages/onboarding/VerifyEmail"));
+const AddEmail = lazy(() => import("./pages/onboarding/AddEmail"));
 const CreateAccount = lazy(() => import("./pages/onboarding/CreateAccount"));
 const Rules = lazy(() => import("./pages/onboarding/Rules"));
 const AlkerID = lazy(() => import("./pages/onboarding/AlkerID"));
@@ -181,6 +182,7 @@ const ROUTES = [
   ["/sign-up", pub(<SignUp mode="signup" />)],
   ["/sign-in", pub(<SignUp mode="signin" />)],
   ["/verify-email", step("verifyEmail", <VerifyEmail />)],
+  ["/add-email", step("addEmail", <AddEmail />)],
   // Step 2 works signed out (right after the email code) and signed in; it guards itself.
   ["/create-account", <CreateAccount />],
   ["/profile-setup", <Navigate to="/create-account" replace />],

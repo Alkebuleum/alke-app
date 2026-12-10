@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { createAccount, reserveAlkerId, sendCode, verifyCode } from "../signup.js";
+import { addEmail, createAccount, reserveAlkerId, sendCode, verifyCode } from "../signup.js";
 
 if (!getApps().length) initializeApp({ projectId: "demo-alke-fn" });
 const db = getFirestore();
@@ -80,4 +80,45 @@ test("Alker ID: reserved once, unique, mapped to the Nuru ID and AIN", async () 
   assert.equal(map.nuruId, "N1");
   assert.equal(map.ain, "0xabc");
   assert.equal((await db.doc("alke_members/N1").get()).get("alkerId"), alkerId);
+});
+
+/* ── Adding an email (a wallet person from Nuru's hand-off) ── */
+
+const keyUser = async (uid) => {
+  await getAuth().createUser({ uid });
+  return { uid, token: { nid: uid } };
+};
+
+test("add email: the code puts a confirmed email on the caller's own sign-in", async () => {
+  const me = await keyUser("WALLET1");
+  await rejects(addEmail(db, { email: "wallet1@example.com", code: "123456" }, null), /Sign in first/);
+  await sendCode(db, "key", "wallet1@example.com", "5.5.5.1");
+  const code = lastCode();
+  const wrong = code === "000000" ? "111111" : "000000";
+  await rejects(addEmail(db, { email: "wallet1@example.com", code: wrong }, me), /isn't right/);
+  const res = await addEmail(db, { email: "wallet1@example.com", code }, me);
+  assert.equal(res.status, "added");
+  const user = await getAuth().getUser("WALLET1");
+  assert.equal(user.email, "wallet1@example.com");
+  assert.equal(user.emailVerified, true);
+  // already has one: nothing changes, no code needed
+  assert.equal((await addEmail(db, { email: "other@example.com", code: "000000" }, me)).status, "verified");
+});
+
+test("add email: another person's email is refused", async () => {
+  const me = await keyUser("WALLET2");
+  await getAuth().createUser({ uid: "SOMEONE", email: "taken@example.com", emailVerified: true });
+  await db.doc("nuru_logins/SOMEONE").set({ nuruId: "NOTHEM" });
+  await sendCode(db, "key", "taken@example.com", "5.5.5.2");
+  await rejects(addEmail(db, { email: "taken@example.com", code: lastCode() }, me), /belongs to another account/);
+  assert.equal((await getAuth().getUser("WALLET2")).email, undefined);
+});
+
+test("add email: their own other sign-in's email says to use that sign-in", async () => {
+  const me = await keyUser("WALLET3");
+  await getAuth().createUser({ uid: "GOOGLE3", email: "mine@example.com", emailVerified: true });
+  await getAuth().updateUser("GOOGLE3", { providerToLink: { providerId: "google.com", uid: "g-3", email: "mine@example.com" } });
+  await db.doc("nuru_logins/GOOGLE3").set({ nuruId: "WALLET3" });
+  await sendCode(db, "key", "mine@example.com", "5.5.5.3");
+  await rejects(addEmail(db, { email: "mine@example.com", code: lastCode() }, me), /already on your account\. Sign in to ALKÉ with Google/);
 });
