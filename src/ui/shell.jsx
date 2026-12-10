@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MarkPaths } from "./ob";
 import "./ob.css";
-import { Symbol, Tile } from "./symbol";
+import { Symbol } from "./symbol";
 
 /* Member app shell: app bar · scrolling content · tab bar.
    Shares the onboarding tokens (ob.css). */
@@ -65,8 +65,8 @@ export function TabBar({ active }) {
         if (id === "drill") {
           return (
             <Link key={id} to={to} className="ob-tab ob-tab-drill" aria-current={active === id ? "page" : undefined}>
-              <span className="hex" aria-hidden="true">
-                <Tile size={44} tile="var(--alke-gold)" radius={0.3} />
+              <span className="key" aria-hidden="true">
+                <Ico.Drill size={26} />
               </span>
               {label}
             </Link>
@@ -288,6 +288,16 @@ export const Ico = {
   Star: icon(<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" />, 18),
   Check: icon(<path d="m5 12.5 4.5 4.5L19 7.5" />, 14, 2.6),
   Play: icon(<path d="M7 4.5v15l12-7.5z" />, 16, 2),
+  // The drill key (tab bar, Home's Start button).
+  Drill: icon(<path d="M4 7l4 5-4 5M20 7l-4 5 4 5M12 4v16" />, 22, 2.2),
+  Arrow: icon(<path d="M5 12h14M13 6l6 6-6 6" />, 16, 2),
+  Chat: icon(
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20" />
+    </>,
+    22,
+  ),
 };
 
 const TabIcons = {

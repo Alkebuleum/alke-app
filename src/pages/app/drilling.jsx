@@ -193,7 +193,7 @@ function snapDigit(rec, pos) {
 }
 
 /** A big live ALKE number with rolling digits; decimals past the second are small and gold. */
-export function RollingNumber({ value, decimals = 6, unit = "ALKE", size = 46, label }) {
+export function RollingNumber({ value, decimals = 6, unit = "ALKE", size = 46, label, fineFrom = 2 }) {
   const box = useRef(null);
   const st = useRef({ shape: "", digits: [], prev: 0 });
   const str = fmtAlke(value, decimals);
@@ -212,7 +212,7 @@ export function RollingNumber({ value, decimals = 6, unit = "ALKE", size = 46, l
         const ch = str[i];
         if (ch >= "0" && ch <= "9") {
           const d = document.createElement("span");
-          d.className = dot >= 0 && i > dot + 2 ? "d fine" : "d";
+          d.className = dot >= 0 && i > dot + fineFrom ? "d fine" : "d";
           const strip = document.createElement("span");
           strip.className = "strip";
           for (let n = 0; n < 20; n++) {
@@ -234,7 +234,7 @@ export function RollingNumber({ value, decimals = 6, unit = "ALKE", size = 46, l
           s.digits.push(rec);
         } else {
           const sep = document.createElement("span");
-          sep.className = "sep";
+          sep.className = ch === "." ? "sep dot" : "sep";
           sep.textContent = ch;
           el.appendChild(sep);
         }

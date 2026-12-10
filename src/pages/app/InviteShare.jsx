@@ -31,7 +31,7 @@ const Glyph = {
   ),
 };
 
-export function InviteShare({ nuruId, phase, preview: showPreview = true }) {
+export function InviteShare({ nuruId, phase, preview: showPreview = true, children }) {
   const link = nuruId ? inviteLink(nuruId) : "";
   const shown = link.replace(/^https:\/\//, "");
   const share = { link, phase };
@@ -82,6 +82,7 @@ export function InviteShare({ nuruId, phase, preview: showPreview = true }) {
         </button>
         <button type="button" className="ob-share-btn x" onClick={() => openShare("x", share)} aria-label="Share on X">
           {Glyph.x}
+          X
         </button>
         <button type="button" className="ob-share-btn fb" onClick={facebook}>
           {Glyph.facebook}
@@ -93,6 +94,7 @@ export function InviteShare({ nuruId, phase, preview: showPreview = true }) {
           {note}
         </p>
       ) : null}
+      {children}
 
       {showPreview ? (
         <div className="ob-share-msg">

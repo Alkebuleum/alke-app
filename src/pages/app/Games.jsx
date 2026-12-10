@@ -19,10 +19,10 @@ function RushArt() {
   const p = "0,-10.5 9.09,-5.25 9.09,5.25 0,10.5 -9.09,5.25 -9.09,-5.25";
   return (
     <svg width="78" height="72" viewBox="-36 -34 72 68" aria-hidden="true">
-      {[["10.5 -18.2", "#3A2E14", "#F5C451"], ["-10.5 -18.2", "#12302A", "#F4F0E8"], ["21 0", "#2B343F", "#FCD27C"], ["-21 0", "#33141F", "#F87171"], ["-10.5 18.2", "#102A30", "#5EE0E8"], ["10.5 18.2", "#3A2E14", "#F5C451"]].map(([t, f, e]) => (
+      {[["10.5 -18.2", "#3A2E14", "#F5C451"], ["-10.5 -18.2", "#12302A", "#F4F0E8"], ["21 0", "#2B343F", "#FCD27C"], ["-21 0", "#33141F", "#F87171"], ["-10.5 18.2", "#1C1733", "#A98BFA"], ["10.5 18.2", "#3A2E14", "#F5C451"]].map(([t, f, e]) => (
         <polygon key={t} transform={`translate(${t})`} points={p} fill={f} stroke={e} strokeOpacity=".7" strokeWidth="1.2" />
       ))}
-      <polygon points={p} fill="#5EE0E8" stroke="#E6FDFF" strokeWidth="1.4" />
+      <polygon points={p} fill="#A98BFA" stroke="#E4DAFF" strokeWidth="1.4" />
     </svg>
   );
 }
