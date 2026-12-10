@@ -205,3 +205,59 @@
 .onb-orb .core { border-radius: 28%; background: var(--alke-cream); box-shadow: none; }
 .onb-id { background: rgba(11, 15, 20, .9); border-color: var(--alke-line-gold); }
 .onb-video .play { background: var(--alke-gold); }
+
+/* ══ Graphite layer (ALKE home redesign, 2026-12-10): the app's new look carried
+   into sign-up and onboarding. Kept last so it wins. */
+.onb {
+  --bg: #0A0B0D; --text: #F4F1EA; --muted: #9A9CA3; --soft: #D9DBE0; --faint: #83868E;
+  --lilac: #F2B94B; --violet: #F2B94B; --gold: #F2B94B; --green: #F4F1EA; --pink: #F2766B;
+  --line: rgba(255, 255, 255, .08); --gold-grad: #F2B94B; --violet-grad: #F2B94B;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --surface: #121418; --well: #0D0F12; --accent-soft: rgba(242, 185, 75, .12); --accent-line: rgba(242, 185, 75, .32); --accent-glow: rgba(242, 185, 75, .2);
+  background-color: #0A0B0D;
+  background-image:
+    linear-gradient(180deg, rgba(10, 11, 13, 0) 0, rgba(10, 11, 13, 0) 130px, #0A0B0D 520px),
+    radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1.4px);
+  background-size: 100% 100%, 16px 16px;
+  background-repeat: no-repeat, repeat;
+}
+.onb a, .onb-sub a, .onb-link, .onb-text-btn.lilac { color: #F2B94B; }
+.onb-back { width: 44px; height: 44px; border-radius: 50%; background: #121418; border: 1px solid rgba(255, 255, 255, .08); color: #E7E4DC; }
+.onb-card { border-radius: 24px; border: 1px solid rgba(255, 255, 255, .07);
+  background: radial-gradient(340px 340px at 100% 0%, var(--accent-glow), rgba(242, 185, 75, 0) 62%), #121418; }
+.onb-progress span { height: 4px; border-radius: 999px; background: #1F2228; opacity: 1; }
+.onb-progress span.done { background: #F2B94B; opacity: .55; }
+.onb-progress span.now { background: #F2B94B; opacity: 1; }
+.onb-label { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: #9A9CA3; }
+.onb-title { font-weight: 600; letter-spacing: -.02em; }
+.onb-btn { border-radius: 16px; }
+.onb-btn.gold, .onb-btn.violet { background: #F2B94B; color: #16120A; box-shadow: 0 12px 28px -14px var(--accent-glow); filter: none; }
+.onb-btn.gold:not(:disabled):hover, .onb-btn.violet:hover { background: #FFD27A; filter: none; }
+.onb-btn.ghost, .onb-btn.done { background: #181B20; border: 1px solid rgba(255, 255, 255, .08); color: #D9DBE0; }
+.onb-btn.ghost:hover { background: #1F2228; }
+.onb-btn.cream { background: #181B20; border: 1px solid rgba(255, 255, 255, .08); color: #F4F1EA; }
+.onb-btn.cream:hover { background: #1F2228; filter: none; }
+.onb-btn:disabled, .onb-btn[aria-disabled="true"] { background: #1A1D22; color: #83868E; border-color: transparent; }
+.onb-input input { border-radius: 16px; background: #0D0F12; border-color: rgba(255, 255, 255, .08); }
+.onb-input input:focus { border-color: #F2B94B; box-shadow: 0 0 0 3px var(--accent-soft); }
+.onb-check input { accent-color: #F2B94B; }
+.onb-panel, .onb-list { border-radius: 20px; background: #0D0F12; border: 1px solid rgba(255, 255, 255, .06); }
+.onb-panel.gold { border-color: var(--accent-line); background: var(--accent-soft); }
+.onb-row + .onb-row { border-top-color: rgba(255, 255, 255, .06); }
+.onb-row .tile { width: 44px; height: 44px; border-radius: 14px; background: var(--accent-soft); color: #F2B94B; border: 1px solid var(--accent-line); }
+.onb-follow-ic { border-radius: 14px; background: #1C1F25; border-color: rgba(255, 255, 255, .06); }
+.onb-info { border-radius: 16px; background: var(--accent-soft); border: 1px solid var(--accent-line); }
+.onb-info svg { color: #F2B94B; }
+.onb-invited { border-radius: 16px; background: #0D0F12; border-color: rgba(255, 255, 255, .08); }
+.onb-id { border-radius: 20px; background: #0D0F12; border-color: var(--accent-line); }
+.onb-chip.gold { background: var(--accent-soft); border: 1px solid var(--accent-line); color: #F2B94B; }
+.onb-chip.green, .onb-chip.soft { background: #1F2228; color: #E7E4DC; }
+.onb-video { border-radius: 16px; }
+.onb-video .play { background: #F2B94B; }
+.onb-orb .ring { border-color: rgba(255, 255, 255, .08); }
+.onb-orb .halo { background: radial-gradient(circle, rgba(242, 185, 75, .14) 0%, rgba(242, 185, 75, 0) 68%); }
+.onb-splash { background-image: radial-gradient(70% 45% at 50% 44%, rgba(242, 185, 75, .14) 0%, rgba(242, 185, 75, 0) 70%), radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1.4px); background-size: 100% 100%, 16px 16px; }
+.onb-drill .ob-drill-scene { border-radius: 20px; }
+.onb-drill-total .lbl { color: #9A9CA3; }
+.onb-drill-total .ob-roll-digits .fine { color: #6F727A; }
+.onb-drill-total .ob-roll-digits .unit { font-family: var(--mono); color: #F2B94B; }
