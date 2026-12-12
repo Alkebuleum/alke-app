@@ -298,6 +298,16 @@ const cleanEmail = (e) => {
   return s.length <= 254 && /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/.test(s) ? s : "";
 };
 
+/** [id]'s email, as Nuru finds it (emailOfPerson): their account's, else for a
+ *  wallet ID (AIN) the wallet record's. '' = none. */
+export async function emailOf(db, id) {
+  const acc = await db.doc(`nuru_people/${id}/private/account`).get();
+  const own = cleanEmail(acc.exists ? acc.get("email") : "");
+  if (own || !/^[A-Z]{2}\d{8}$/.test(id)) return own;
+  const cache = await db.doc(`ain_cache/${id}`).get();
+  return cleanEmail(cache.exists ? cache.get("email") : "");
+}
+
 /** [id]'s unsubscribe token (Nuru's chat_config/email/prefs), made when missing. */
 async function prefsOf(db, id) {
   const ref = db.doc(`chat_config/email/prefs/${id}`);
@@ -360,13 +370,12 @@ export async function sendLifecycleEmails(db, brevoKey, { now = Date.now(), dryR
     if (!due) continue;
     out.due++;
 
-    const [person, account, banned] = await Promise.all([
+    const [person, email, banned] = await Promise.all([
       db.doc(`nuru_people/${id}`).get(),
-      db.doc(`nuru_people/${id}/private/account`).get(),
+      emailOf(db, id),
       db.doc(`chat_bans/${id}`).get(),
     ]);
     if (banned.exists) continue;
-    const email = cleanEmail(account.exists ? account.get("email") : "");
     if (!email) {
       out.noEmail++;
       continue;
