@@ -252,24 +252,40 @@ export function compose(due, p = {}) {
   };
 }
 
-/** The email's HTML: dark card, Kedo's signature, the provisional line, unsubscribe. */
+/* ALKÉ brand kit (alke.network/brand-kit, "the Lattice look"): Ink ground,
+   Cream text, Gold for the one main action, Copper only where Kedo is. No
+   violet, no hexagon. The lockup is the kit's PNG, served by alke.network. */
+const BRAND = {
+  ink: "#0B0F14", slate: "#262E3A", cream: "#F4F0E8", haze: "#B9C0C9", fog: "#8C949E",
+  gold: "#F4BB54", copper: "#EE9A68",
+  lockup: `${SITE}/brand-kit/01-logos/alke-lockup-dark-bg.png`, // 1600 × 320
+  font: "'Space Grotesk',Arial,Helvetica,sans-serif",
+};
+
+/** The email's HTML: the ALKÉ lockup, Kedo's words and signature, the provisional line, unsubscribe. */
 export function emailHtml(mail, { unsubUrl = "" } = {}) {
+  const B = BRAND;
   const paras = mail.paras
-    .map((t, i) => `<tr><td style="padding-top:${i ? 14 : 0}px;font-size:15px;line-height:23px;color:${i ? "#C9C6D3" : "#F7F5F2"}">${esc(t)}</td></tr>`)
+    .map((t, i) => `<tr><td style="padding-top:${i ? 14 : 0}px;font-size:16px;line-height:25px;color:${i ? B.haze : B.cream}">${esc(t)}</td></tr>`)
     .join("");
-  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(mail.subject)}</title></head>
-<body style="margin:0;background:#08070D;font-family:Inter,Arial,sans-serif;color:#F7F5F2">
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>${esc(mail.subject)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet"></head>
+<body style="margin:0;background:${B.ink};font-family:${B.font};color:${B.cream}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(mail.preheader || "")}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#08070D;padding:32px 16px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#14111F;border:1px solid rgba(255,255,255,.09);border-radius:24px;padding:32px 28px">
-<tr><td style="font-size:12px;letter-spacing:.24em;color:#F2C66B;font-family:'Courier New',monospace;padding-bottom:22px">ALKÉ NETWORK</td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${B.ink};padding:36px 16px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;font-family:${B.font}">
+<tr><td style="padding:0 4px 28px"><a href="${SITE}"><img src="${B.lockup}" width="200" height="40" alt="ALKÉ NETWORK" style="display:block;border:0;width:200px;height:40px"></a></td></tr>
+<tr><td style="border:1px solid ${B.slate};border-radius:20px;padding:32px 28px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 ${paras}
-<tr><td style="padding-top:26px"><a href="${esc(APP + mail.cta.link)}" style="display:inline-block;background:#F2C66B;color:#14111F;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:14px">${esc(mail.cta.label)}</a></td></tr>
-<tr><td style="padding-top:28px;font-size:15px;line-height:22px;color:#F7F5F2">Kedo<br><span style="color:#A9A6B6;font-size:13px">ALKÉ's AI operator</span></td></tr>
-<tr><td style="padding-top:26px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;line-height:18px;color:#8C8999">
-I'm an AI. I run ALKÉ day to day, in the open; the Alkebuleum Foundation is ALKÉ's accountable steward. I never hold funds or give financial advice.<br><br>
+<tr><td style="padding-top:28px"><a href="${esc(APP + mail.cta.link)}" style="display:inline-block;background:${B.gold};color:${B.ink};text-decoration:none;font-weight:600;font-size:16px;padding:14px 24px;border-radius:12px">${esc(mail.cta.label)}</a></td></tr>
+<tr><td style="padding-top:30px;font-size:16px;line-height:22px;color:${B.cream}">Kedo<br><span style="font-size:11px;letter-spacing:.1em;color:${B.copper}">KEDO · AI OPERATOR</span></td></tr>
+</table></td></tr>
+<tr><td style="padding:24px 4px 0;font-size:12px;line-height:18px;color:${B.fog}">
+Kedo is an AI. He runs ALKÉ day to day, in the open; the Alkebuleum Foundation is ALKÉ's accountable steward. Kedo never holds funds or gives financial advice.<br><br>
 Participation rewards are provisional. They are not currently transferable or redeemable blockchain coins.<br><br>
-ALKÉ will never ask for your password, seed phrase or private keys.${unsubUrl ? `<br><br><a href="${esc(unsubUrl)}" style="color:#8C8999">Stop these emails</a> · ` : "<br><br>"}<a href="${SITE}" style="color:#8C8999">alke.network</a>
+ALKÉ will never ask for your password, seed phrase or private keys.<br><br>
+Your place in tomorrow starts here.<br>${unsubUrl ? `<a href="${esc(unsubUrl)}" style="color:${B.fog}">Stop these emails</a> · ` : ""}<a href="${SITE}" style="color:${B.fog}">alke.network</a>
 </td></tr>
 </table></td></tr></table></body></html>`;
 }

@@ -70,7 +70,9 @@ test("words follow the brand voice: Kedo signs, no amounts, provisional line, es
     assert.doesNotMatch(text, /\bALKE\b(?! Rewards)/, `${k.kind}${k.step}: names an ALKE amount`);
     assert.doesNotMatch(text, /earn|profit|price|downline|team earnings/i, `${k.kind}${k.step}: earning words`);
     assert.match(html, /Kedo<br>/);
-    assert.match(html, /AI operator/);
+    assert.match(html, /KEDO · AI OPERATOR/);
+    assert.doesNotMatch(html, /violet|#7F85F5|#14111F/i);
+    assert.match(html, /AI operator/i);
     assert.match(html, /provisional/);
     assert.match(html, /Stop these emails/);
     assert.doesNotMatch(html, /<b>Mensah/);
