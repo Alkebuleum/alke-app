@@ -216,6 +216,21 @@ export function compose(due, p = {}) {
       cta: { label: "Join ALKÉ free", link: "/" },
     };
   }
+  if (due.kind === "update") {
+    const u = p.update || { month: "this month", sections: [] };
+    const first = u.sections[0]?.items[0]?.title || "";
+    return {
+      subject: `ALKÉ Network in ${u.month}`,
+      preheader: first ? `${first}, and more from the month.` : "What happened across the network this month.",
+      paras: [
+        hi.replace("Alker", p.member ? "Alker" : "there"),
+        `Here's what happened across ALKÉ Network in ${u.month}: what went live, and what's still in development.`,
+      ],
+      sections: u.sections,
+      outro: [`That's ${u.month}. I'll write again next month.`],
+      cta: p.member ? { label: "Open ALKÉ", link: "/drill" } : { label: "Join ALKÉ free", link: "/" },
+    };
+  }
   if (due.kind === "holder") {
     return {
       subject: "A note from Kedo, ALKÉ Network's operator",
@@ -311,6 +326,19 @@ export function emailHtml(mail, { unsubUrl = "" } = {}) {
   const paras = mail.paras
     .map((t, i) => `<tr><td style="padding-top:${i ? 14 : 0}px;font-size:16px;line-height:25px;color:${i ? B.haze : B.cream}">${esc(t)}</td></tr>`)
     .join("");
+  const sections = (mail.sections || [])
+    .map(
+      (sec) => `<tr><td style="padding-top:26px;font-size:11px;letter-spacing:.12em;color:${B.gold};font-weight:600">${esc(sec.heading.toUpperCase())}</td></tr>` +
+        sec.items
+          .map(
+            (it) => `<tr><td style="padding-top:12px;border-left:2px solid ${B.slate};padding-left:14px">` +
+              `<div style="font-size:16px;line-height:23px;color:${B.cream};font-weight:600">${it.link ? `<a href="${esc(it.link)}" style="color:${B.cream};text-decoration:none">${esc(it.title)}</a>` : esc(it.title)}</div>` +
+              `<div style="padding-top:4px;font-size:15px;line-height:23px;color:${B.haze}">${esc(it.summary)}</div></td></tr>`,
+          )
+          .join(""),
+    )
+    .join("");
+  const outro = (mail.outro || []).map((t) => `<tr><td style="padding-top:22px;font-size:16px;line-height:25px;color:${B.haze}">${esc(t)}</td></tr>`).join("");
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>${esc(mail.subject)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet"></head>
 <body style="margin:0;background:${B.ink};font-family:${B.font};color:${B.cream}">
@@ -320,7 +348,7 @@ export function emailHtml(mail, { unsubUrl = "" } = {}) {
 <tr><td style="padding:0 4px 28px"><a href="${SITE}"><img src="${B.lockup}" width="200" height="40" alt="ALKÉ NETWORK" style="display:block;border:0;width:200px;height:40px;color:${B.cream};font-size:16px;font-weight:600;letter-spacing:.1em;line-height:40px"></a></td></tr>
 <tr><td style="border:1px solid ${B.slate};border-radius:20px;padding:32px 28px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-${paras}
+${paras}${sections}${outro}
 <tr><td style="padding-top:28px"><a href="${esc(APP + mail.cta.link)}" style="display:inline-block;background:${B.gold};color:${B.ink};text-decoration:none;font-weight:600;font-size:16px;padding:14px 24px;border-radius:12px">${esc(mail.cta.label)}</a></td></tr>
 <tr><td style="padding-top:30px;font-size:16px;line-height:22px;color:${B.cream}">Kedo<br><span style="font-size:11px;letter-spacing:.1em;color:${B.copper}">KEDO · AI OPERATOR</span></td></tr>
 </table></td></tr>
@@ -443,6 +471,53 @@ async function alkeBalance(addresses) {
   return Number(total / 10n ** 12n) / 1e6;
 }
 
+/* ── The monthly network update ──────────────────────────────────────── */
+
+export const UPDATE_MIN_ITEMS = 2; // fewer public milestones than this: no update that month
+export const UPDATE_MAX_ITEMS = 8;
+const AREA_ORDER = ["network", "dev", "community", "foundation", "team"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** The month before [now] (UTC): {key "2026-12", name "December", start, end} in millis. */
+export function lastMonth(now = Date.now()) {
+  const d = new Date(now);
+  const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1);
+  const s = new Date(start);
+  return {
+    key: `${s.getUTCFullYear()}-${String(s.getUTCMonth() + 1).padStart(2, "0")}`,
+    name: MONTHS[s.getUTCMonth()],
+    start,
+    end: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1),
+  };
+}
+
+/**
+ * The update's sections from the month's log entries: public ones only, live
+ * first, then in development, then planned; network work before apps.
+ * Null when there's too little to say.
+ */
+export function pickUpdate(entries, monthName) {
+  const pub = entries.filter((e) => e.public === true && e.title && e.summary);
+  const rank = (e) => (AREA_ORDER.indexOf(e.area) + 10) % 10;
+  const groups = [
+    ["Live now", pub.filter((e) => e.status === "live" || e.status === "done")],
+    ["In development", pub.filter((e) => e.status === "in_development")],
+    ["Planned", pub.filter((e) => e.status === "planned")],
+  ];
+  let left = UPDATE_MAX_ITEMS;
+  const sections = [];
+  for (const [heading, list] of groups) {
+    const items = list
+      .sort((a, b) => rank(a) - rank(b) || ms(a.at) - ms(b.at))
+      .slice(0, left)
+      .map((e) => ({ title: e.title, summary: e.summary, ...(e.link ? { link: e.link } : {}) }));
+    left -= items.length;
+    if (items.length) sections.push({ heading, items });
+  }
+  const n = sections.reduce((k, s2) => k + s2.items.length, 0);
+  return n >= UPDATE_MIN_ITEMS ? { month: monthName, sections } : null;
+}
+
 /* ── The daily run ───────────────────────────────────────────────────── */
 
 /**
@@ -450,7 +525,7 @@ async function alkeBalance(addresses) {
  * the Nuru wallet people also need .invites / .holders.
  * [dryRun]: works out who'd get what, sends and writes nothing.
  */
-export async function sendLifecycleEmails(db, brevoKey, { now = Date.now(), dryRun = false } = {}) {
+export async function sendLifecycleEmails(db, brevoKey, { now = Date.now(), dryRun = false, forceUpdate = false } = {}) {
   const cfg = (await lifeRoot(db).get()).data() || {};
   if (!cfg.enabled && !dryRun) return { enabled: false };
   const only = Array.isArray(cfg.only) && cfg.only.length ? new Set(cfg.only.map(String)) : null;
@@ -506,13 +581,43 @@ export async function sendLifecycleEmails(db, brevoKey, { now = Date.now(), dryR
     }
   }
 
-  // 1. ALKE members: welcome, slowing down, welcome back.
   const members = await db.collection("alke_members").get();
   const memberIds = new Set(members.docs.map((m) => m.id));
   const done = new Set(); // one email per person per run
+
+  // 0. The monthly network update (alke_config/lifecycle.updates, on .updateDay, default the 1st):
+  //    to Alkers and to the holders Kedo introduced himself to ("short, factual updates").
+  //    It goes first that day; the other emails wait for the next run.
+  const updateDay = Number(cfg.updateDay) || 1;
+  if ((cfg.updates || forceUpdate) && (new Date(now).getUTCDate() === updateDay || forceUpdate)) {
+    const m = lastMonth(now);
+    const snap = await db.collection("network_log").where("at", ">=", Timestamp.fromMillis(m.start)).where("at", "<", Timestamp.fromMillis(m.end)).get();
+    const update = pickUpdate(snap.docs.map((d) => d.data()), m.name);
+    out.update = update ? { month: m.key, items: update.sections.reduce((k, x) => k + x.items.length, 0) } : { month: m.key, skipped: "too few public entries" };
+    if (update) {
+      const holderStates = await lifeRoot(db).collection("members").where("outreach", "array-contains", "holder1").get();
+      const ids = new Set([...memberIds, ...holderStates.docs.map((d) => d.id)]);
+      for (const id of ids) {
+        if ((only && !only.has(id)) || exclude.has(id)) continue;
+        const stateRef = lifeRoot(db).collection("members").doc(id);
+        const state = stateFromDoc((await stateRef.get()).data() || {});
+        if ((state.updates || []).includes(m.key)) continue;
+        out.due++;
+        done.add(id);
+        const member = memberIds.has(id);
+        const person = await db.doc(`nuru_people/${id}`).get();
+        const due = { kind: "update", step: m.key };
+        const mail = compose(due, { name: person.exists ? person.get("name") : "", member, update });
+        const next = { ...state, updates: [...(state.updates || []), m.key].slice(-24), lastSentAt: now, lastKind: `update${m.key}` };
+        await deliver(id, await emailOf(db, id), due, mail, stateRef, next);
+      }
+    }
+  }
+
+  // 1. ALKE members: welcome, slowing down, welcome back.
   for (const m of members.docs) {
     const id = m.id;
-    if ((only && !only.has(id)) || exclude.has(id)) continue;
+    if ((only && !only.has(id)) || exclude.has(id) || done.has(id)) continue;
     out.checked++;
     const d = m.data();
     const member = { createdAt: ms(d.createdAt), lastSessionAt: ms(d.lastSessionAt), sessionCount: d.sessionCount || 0 };

@@ -1,7 +1,7 @@
 // node --test test/lifecycle.test.mjs   (pure: no emulator)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DAY, afterOutreach, afterSend, compose, dueEmail, dueOutreach, emailHtml } from "../lifecycle.js";
+import { DAY, afterOutreach, afterSend, compose, dueEmail, dueOutreach, emailHtml, lastMonth, pickUpdate } from "../lifecycle.js";
 
 const NOW = Date.UTC(2026, 11, 12, 9);
 const ago = (d) => NOW - d * DAY;
@@ -62,9 +62,10 @@ test("words follow the brand voice: Kedo signs, no amounts, provisional line, es
     { kind: "lapse", step: 3 }, { kind: "lapse", step: 7 }, { kind: "lapse", step: 21 }, { kind: "lapse", step: 51 },
     { kind: "comeback", step: 9 },
     { kind: "invite", step: 1 }, { kind: "invite", step: 2 }, { kind: "holder", step: 1 },
+    { kind: "update", step: "2026-12" },
   ];
   for (const k of kinds) {
-    const mail = compose(k, { name: "Ama <b>Mensah</b>", streak: 4, bestStreak: 12, sessions: 9, members: 21, phaseName: "Genesis" });
+    const mail = compose(k, { name: "Ama <b>Mensah</b>", streak: 4, bestStreak: 12, sessions: 9, members: 21, phaseName: "Genesis", member: true, update: { month: "December", sections: [{ heading: "Live now", items: [{ title: "A <i>new</i> look", summary: "Plain words." }] }] } });
     const html = emailHtml(mail, { unsubUrl: "https://x/unsub?p=1&t=2" });
     const text = `${mail.subject} ${mail.paras.join(" ")}`;
     assert.doesNotMatch(text, /\bmin(e|ing)\b/i, `${k.kind}${k.step}: says mining`);
@@ -103,4 +104,29 @@ test("outreach: holders get the introduction once; others two invites 14 days ap
   assert.deepEqual(st.outreach, ["holder1"]);
   assert.equal(dueOutreach(alker, st, { now: NOW + 30 * DAY }), null);
   assert.match(compose({ kind: "holder", step: 1 }, { member: true }).paras.join(" "), /You're also an Alker/);
+});
+
+test("monthly update: last month's public entries, live first, at least two, at most eight", () => {
+  const m = lastMonth(Date.UTC(2027, 0, 1, 9));
+  assert.equal(m.key, "2026-12");
+  assert.equal(m.name, "December");
+  assert.equal(m.end - m.start, 31 * DAY);
+  assert.equal(lastMonth(Date.UTC(2027, 2, 1, 9)).name, "February");
+
+  const e = (title, status, area = "dev", pub = true) => ({ title, summary: `${title}.`, status, area, public: pub, at: 1 });
+  assert.equal(pickUpdate([e("One", "live")], "December"), null); // too little to say
+  assert.equal(pickUpdate([e("One", "live"), e("Secret", "live", "dev", false)], "December"), null); // team-only don't count
+  const u = pickUpdate([e("Plan", "planned"), e("App", "live"), e("Chain", "live", "network"), e("Soon", "in_development")], "December");
+  assert.deepEqual(u.sections.map((s) => s.heading), ["Live now", "In development", "Planned"]);
+  assert.deepEqual(u.sections[0].items.map((i) => i.title), ["Chain", "App"]); // network first
+  const many = pickUpdate(Array.from({ length: 12 }, (_, i) => e(`Item ${i}`, "live")), "December");
+  assert.equal(many.sections[0].items.length, 8);
+
+  const mail = compose({ kind: "update", step: "2026-12" }, { name: "Ama", member: false, update: u });
+  assert.equal(mail.subject, "ALKÉ Network in December");
+  assert.equal(mail.cta.link, "/"); // a holder who isn't an Alker: the invitation
+  const html = emailHtml(mail, {});
+  assert.match(html, /LIVE NOW/);
+  assert.match(html, /IN DEVELOPMENT/);
+  assert.match(html, /Chain\./);
 });
