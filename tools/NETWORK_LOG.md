@@ -26,7 +26,7 @@ node ".../tools/network-log.mjs" add ... --dry          # check an entry without
 | Field | Values |
 |---|---|
 | `area` | `network` (chain, nodes, contracts, bridge, protocol, Kedo's operations) · `dev` (apps, sites, tools) · `team` · `foundation` · `community` (events, growth, partnerships, campaigns) |
-| `project` | short lowercase name: `alke-app`, `alke-network-site`, `kedo`, `alkebuleum-docs`, `alkebuleum-org`, `foundation`, `council`, `nuru`, `nuru-web`, `nuruai-org`, `nuru-runtime`, `jollofswap`, `jollofswap-contracts`, `jollofswap-bridge`, `alkeshop`, `amvault-connect`, `ugov` |
+| `project` | short lowercase name: `alke-app`, `alke-network-site`, `kedo`, `alkebuleum-docs`, `alkebuleum-org`, `foundation`, `council`, `nuru`, `nuru-web`, `nuruai-org`, `nuru-runtime`, `jollofswap`, `jollofswap-contracts`, `jollofswap-bridge`, `alkeshop`, `ugov` |
 | `status` | `live` (people can use it now) · `in_development` · `planned` · `done` (non-product work: an event held, a decision made) |
 | `title` | one plain line, at most 120 characters |
 | `summary` | 1–3 plain sentences: what changed for people, at most 600 characters |
