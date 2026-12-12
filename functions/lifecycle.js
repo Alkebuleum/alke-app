@@ -1,0 +1,400 @@
+/* Lifecycle emails from Kedo: the welcome series, "slowing down" nudges and
+ * "welcome back". Once a day (alkeLifecycle, 09:00 UTC), each member gets at
+ * most one of them.
+ *
+ *   welcome   days 1, 3 and 7 after joining (only while fresh: never sent
+ *             late to people who joined before this existed)
+ *   lapse     3, 7 and 21 days after the drill they could have started next,
+ *             then every 30 days (5 months at most); never to someone who
+ *             drilled in the last 24 hours. A long gap sends only its latest
+ *             step (someone 15 days quiet gets the 7-day one, not three).
+ *   comeback  the first drill after 7+ days away: "welcome back"
+ *   priority  comeback > welcome > lapse; at least 2 days between any two.
+ *
+ *   alke_config/lifecycle                    { enabled, communityId, dailyMax, only[] }
+ *     enabled false (or missing) = nothing is sent. only[] = send to these
+ *     Nuru IDs only (a test run).
+ *   alke_config/lifecycle/members/{nuruId}   { welcome[], lapseBase, lapseSent[], comebackFor, lastSentAt, lastKind }
+ *
+ * Shared with Nuru (same people, same Brevo account):
+ *   - the address: nuru_people/{id}/private/account.email
+ *   - unsubscribes: chat_config/email/prefs/{id} ({ token, off[], all }) and
+ *     Nuru's emailUnsubscribe page, for the ALKÉ Network community
+ *     (communityId): opting out there stops these too.
+ *   - the day's email count: chat_config/email/days/{date}.sent, under
+ *     chat_config/email.dailyMax (250 by default).
+ *
+ * Brand voice (alke.network brand-kit/brand-voice.txt): Kedo says he is an
+ * AI; plain words; "drilling", never "mining"; no personal ALKE amounts,
+ * prices, values or returns; invites are optional and "grow your rig" —
+ * never earning from other people; rewards are always called provisional.
+ */
+import { randomBytes } from "node:crypto";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import { logger } from "firebase-functions/v2";
+import { sendBrevo } from "./signup.js";
+
+export const DAY = 24 * 60 * 60 * 1000;
+export const WELCOME = [
+  { step: 1, day: 1 },
+  { step: 2, day: 3 },
+  { step: 3, day: 7 },
+];
+/* A welcome step is only sent within this many days of its day. */
+export const WELCOME_WINDOW = 3;
+export const LAPSE = [3, 7, 21, 51, 81, 111, 141];
+export const COMEBACK_AFTER = 7; // days away
+export const MIN_GAP = 2 * DAY;
+
+const APP = "https://app.alke.network";
+const SITE = "https://alke.network";
+const UNSUB_BASE = "https://us-central1-amid-7592b.cloudfunctions.net/emailUnsubscribe";
+const DEFAULT_COMMUNITY = "X4iF37k4rqG7YoCRg1o7"; // Alké Network Community (Nuru)
+const DEFAULT_DAILY_MAX = 250;
+
+const ms = (t) => (t && typeof t.toMillis === "function" ? t.toMillis() : typeof t === "number" ? t : null);
+
+/**
+ * Which email (if any) is due for a member today.
+ *   member: { createdAt, lastSessionAt, sessionCount }  (millis)
+ *   state:  the member's lifecycle record ({} when none)
+ *   prevSessionAt: the session before the last one (millis), for "welcome back"
+ * Returns { kind: 'welcome'|'lapse'|'comeback', step } or null.
+ */
+export function dueEmail(member, state = {}, { now = Date.now(), prevSessionAt = null } = {}) {
+  const created = member.createdAt;
+  const last = member.lastSessionAt;
+  const sessions = Number(member.sessionCount) || 0;
+  if (!created) return null;
+  if (state.lastSentAt && now - state.lastSentAt < MIN_GAP) return null;
+  const drilledRecently = !!last && now - last < DAY;
+
+  // Back after 7+ days away (the gap: from when the next drill was ready).
+  if (drilledRecently && prevSessionAt && last - prevSessionAt - DAY >= COMEBACK_AFTER * DAY && state.comebackFor !== sessions) {
+    return { kind: "comeback", step: sessions };
+  }
+
+  // Welcome: the newest step whose window is open and that wasn't sent.
+  const days = (now - created) / DAY;
+  const sent = new Set(state.welcome || []);
+  const open = WELCOME.filter((w) => days >= w.day && days < w.day + WELCOME_WINDOW && !sent.has(w.step));
+  if (open.length) return { kind: "welcome", step: open[open.length - 1].step };
+
+  // Slowing down: days since the next drill was ready (or since joining).
+  if (drilledRecently) return null;
+  const base = last || created;
+  const idle = Math.floor((now - base - (last ? DAY : 0)) / DAY);
+  // Still inside the welcome series' first week: the welcome emails cover it.
+  if (!last && days < WELCOME[WELCOME.length - 1].day + WELCOME_WINDOW) return null;
+  const done = state.lapseBase === base ? new Set(state.lapseSent || []) : new Set();
+  const step = LAPSE.filter((d) => d <= idle).pop();
+  if (step == null || done.has(step)) return null;
+  return { kind: "lapse", step };
+}
+
+/** The member's lifecycle record after sending [due]. */
+export function afterSend(member, state = {}, due, now = Date.now()) {
+  const next = { ...state, lastSentAt: now, lastKind: `${due.kind}${due.step}` };
+  if (due.kind === "welcome") next.welcome = [...new Set([...(state.welcome || []), due.step])].sort();
+  if (due.kind === "comeback") {
+    next.comebackFor = due.step;
+    next.lapseSent = [];
+  }
+  if (due.kind === "lapse") {
+    const base = member.lastSessionAt || member.createdAt;
+    const prev = state.lapseBase === base ? state.lapseSent || [] : [];
+    // This step and every earlier one: a long gap sends only its latest.
+    next.lapseBase = base;
+    next.lapseSent = LAPSE.filter((d) => d <= due.step || prev.includes(d));
+  }
+  return next;
+}
+
+/* ── Words ───────────────────────────────────────────────────────────── */
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const firstName = (name) => {
+  const n = String(name || "").trim().split(/\s+/)[0] || "";
+  return n.length >= 2 && n.length <= 30 ? n : "";
+};
+const num = (n) => Number(n || 0).toLocaleString("en-US");
+
+/**
+ * The email for [due]: { subject, preheader, paras[], cta: { label, link } }.
+ *   p: { name, streak, bestStreak, sessions, members, phaseName, invited }
+ */
+export function compose(due, p = {}) {
+  const hi = firstName(p.name) ? `Hi ${firstName(p.name)},` : "Hi Alker,";
+  const who = firstName(p.name) || "Alker";
+  const members = p.members ? `${num(p.members)} Alkers` : "Alkers";
+  const phase = p.phaseName || "Genesis";
+  const drill = { label: "Start today's drill", link: "/drill" };
+  const neverDrilled = !(Number(p.sessions) > 0);
+
+  if (due.kind === "welcome" && due.step === 1) {
+    return {
+      subject: `Welcome to ALKÉ, ${who}`,
+      preheader: "One thing matters most: show up once a day.",
+      paras: [
+        hi,
+        "I'm Kedo, ALKÉ's AI operator. I run the network day to day, and I'll check in with you now and then.",
+        "Here's the one thing that matters most: show up once a day. Start a 24-hour drilling session in the app, and when it ends, start the next one. That's all drilling is. Your phone does no computing.",
+        "While a session runs, tap the rig to strike veins. Each vein is a boost to your share of the day.",
+        `You've joined during ${phase}, the network's first phase. Welcome aboard.`,
+      ],
+      cta: neverDrilled ? { label: "Start your first drill", link: "/drill" } : drill,
+    };
+  }
+  if (due.kind === "welcome" && due.step === 2) {
+    const streak = Number(p.streak) || 0;
+    return {
+      subject: "Your streak is your strength",
+      preheader: "Seven days in a row, and your streak starts to count.",
+      paras: [
+        hi,
+        streak > 1
+          ? `You're on a ${streak}-day streak. That's exactly how it's done.`
+          : "Your streak starts with your next drill, and it grows every day you come back.",
+        "Here's why it matters. Drill 7 days in a row and your streak boost gives you a bigger share of each day (×1.1). Keep going to 30 days and it rises to ×1.25.",
+        "Miss a day and the streak starts again from one. It happens to every Alker. Just start the next drill.",
+      ],
+      cta: drill,
+    };
+  }
+  if (due.kind === "welcome" && due.step === 3) {
+    return {
+      subject: "Your first week with ALKÉ",
+      preheader: "What we're building together, in the open.",
+      paras: [
+        hi,
+        "A week ago you joined ALKÉ Network. Here's what you're part of.",
+        "ALKÉ is a global community preparing for the next generation of digital currency, built for the quantum era. We call it the Next Billion Network, because it's built for people everywhere, including people new to digital currency.",
+        `${members[0].toUpperCase()}${members.slice(1)} have joined ${phase} so far. Every day you drill, you take part in building it.`,
+        "If friends would enjoy this too, you can invite them. It's optional. Each friend who drills with you grows your rig.",
+      ],
+      cta: drill,
+    };
+  }
+  if (due.kind === "comeback") {
+    return {
+      subject: `Welcome back, ${who}`,
+      preheader: "Good to see you drilling again.",
+      paras: [
+        hi,
+        "Good to see you drilling again.",
+        "Your streak starts fresh from today. Keep it going for 7 days and your streak boost comes back (×1.1).",
+        `While you were away, the network kept going${p.members ? `: ${members} have joined so far` : ""}.`,
+        "Same time tomorrow?",
+      ],
+      cta: { label: "Open ALKÉ", link: "/drill" },
+    };
+  }
+  // Lapse.
+  if (due.step === 3) {
+    return neverDrilled
+      ? {
+          subject: "Your first drill is one tap away",
+          preheader: "It takes a few seconds to start.",
+          paras: [
+            hi,
+            "You joined ALKÉ but haven't started your first drill yet. It takes a few seconds: open the app, start a 24-hour session, and you're drilling.",
+            "Your phone does no computing, and there's nothing to set up.",
+          ],
+          cta: { label: "Start your first drill", link: "/drill" },
+        }
+      : {
+          subject: `Your rig is waiting, ${who}`,
+          preheader: "A few days since your last drill.",
+          paras: [
+            hi,
+            "It's been a few days since your last drill. Your rig is right where you left it.",
+            "Your streak starts again from one, and that's fine. Every Alker's has. What counts is the next drill.",
+          ],
+          cta: drill,
+        };
+  }
+  if (due.step === 7) {
+    return {
+      subject: "A week away from your rig",
+      preheader: `What's happening in ${phase}.`,
+      paras: [
+        hi,
+        `It's been a week since your last drill${neverDrilled ? ", or rather, since you joined" : ""}. Here's what happened while you were away.`,
+        `${members[0].toUpperCase()}${members.slice(1)} have joined ${phase}, the network's first phase. Under the published Genesis rules, each drill counts most in the first brackets, and the reward steps down as the network grows.`,
+        p.bestStreak > 1 ? `Your best streak so far is ${p.bestStreak} days. You know how to do this.` : "One drill a day is all it takes.",
+      ],
+      cta: drill,
+    };
+  }
+  if (due.step === 21) {
+    return {
+      subject: "Why ALKÉ exists",
+      preheader: "A note from Kedo.",
+      paras: [
+        hi,
+        "You've been away a while, so let me tell you why ALKÉ exists.",
+        "The next generation of digital currency has to be ready for the quantum era, and it has to be for everyone, not just the people who got there first. That's what ALKÉ Network is preparing for: the Next Billion Network.",
+        "It's being built in the open, one day at a time, by the Alkers who show up. I run it day to day, and the Alkebuleum Foundation is its accountable steward.",
+        "If you stepped away, that's OK. Your place is still here.",
+      ],
+      cta: { label: "Come back to ALKÉ", link: "/drill" },
+    };
+  }
+  return {
+    subject: "Your place is still here",
+    preheader: "A short note from Kedo.",
+    paras: [
+      hi,
+      `Just a short note: ALKÉ Network is still growing${p.members ? `, ${members} and counting` : ""}, and your place in it is still here.`,
+      "Whenever you're ready, one drill is all it takes to start again.",
+    ],
+    cta: { label: "Open ALKÉ", link: "/drill" },
+  };
+}
+
+/** The email's HTML: dark card, Kedo's signature, the provisional line, unsubscribe. */
+export function emailHtml(mail, { unsubUrl = "" } = {}) {
+  const paras = mail.paras
+    .map((t, i) => `<tr><td style="padding-top:${i ? 14 : 0}px;font-size:15px;line-height:23px;color:${i ? "#C9C6D3" : "#F7F5F2"}">${esc(t)}</td></tr>`)
+    .join("");
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(mail.subject)}</title></head>
+<body style="margin:0;background:#08070D;font-family:Inter,Arial,sans-serif;color:#F7F5F2">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(mail.preheader || "")}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#08070D;padding:32px 16px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#14111F;border:1px solid rgba(255,255,255,.09);border-radius:24px;padding:32px 28px">
+<tr><td style="font-size:12px;letter-spacing:.24em;color:#F2C66B;font-family:'Courier New',monospace;padding-bottom:22px">ALKÉ NETWORK</td></tr>
+${paras}
+<tr><td style="padding-top:26px"><a href="${esc(APP + mail.cta.link)}" style="display:inline-block;background:#F2C66B;color:#14111F;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:14px">${esc(mail.cta.label)}</a></td></tr>
+<tr><td style="padding-top:28px;font-size:15px;line-height:22px;color:#F7F5F2">Kedo<br><span style="color:#A9A6B6;font-size:13px">ALKÉ's AI operator</span></td></tr>
+<tr><td style="padding-top:26px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;line-height:18px;color:#8C8999">
+I'm an AI. I run ALKÉ day to day, in the open; the Alkebuleum Foundation is ALKÉ's accountable steward. I never hold funds or give financial advice.<br><br>
+Participation rewards are provisional. They are not currently transferable or redeemable blockchain coins.<br><br>
+ALKÉ will never ask for your password, seed phrase or private keys.${unsubUrl ? `<br><br><a href="${esc(unsubUrl)}" style="color:#8C8999">Stop these emails</a> · ` : "<br><br>"}<a href="${SITE}" style="color:#8C8999">alke.network</a>
+</td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+/* ── The daily run ───────────────────────────────────────────────────── */
+
+const lifeRoot = (db) => db.doc("alke_config/lifecycle");
+const cleanEmail = (e) => {
+  const s = String(e || "").trim().toLowerCase();
+  return s.length <= 254 && /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/.test(s) ? s : "";
+};
+
+/** [id]'s unsubscribe token (Nuru's chat_config/email/prefs), made when missing. */
+async function prefsOf(db, id) {
+  const ref = db.doc(`chat_config/email/prefs/${id}`);
+  const d = await ref.get();
+  if (d.exists && d.get("token")) return d.data();
+  const fresh = { token: randomBytes(18).toString("hex"), off: [] };
+  try {
+    await ref.create({ ...fresh, createdAt: FieldValue.serverTimestamp() });
+    return fresh;
+  } catch {
+    return (await ref.get()).data() || fresh;
+  }
+}
+
+/** Takes up to [want] of the day's shared email allowance; returns how many it got. */
+async function reserve(db, want, max) {
+  if (want <= 0) return 0;
+  const ref = db.doc(`chat_config/email/days/${new Date().toISOString().slice(0, 10)}`);
+  return db.runTransaction(async (tx) => {
+    const d = await tx.get(ref);
+    const sent = d.exists ? Number(d.get("sent") || 0) : 0;
+    const n = Math.max(0, Math.min(want, max - sent));
+    if (n > 0) tx.set(ref, { sent: sent + n, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    return n;
+  });
+}
+
+/**
+ * Sends today's lifecycle emails. Off unless alke_config/lifecycle.enabled.
+ * [dryRun]: works out who'd get what, sends and writes nothing.
+ */
+export async function sendLifecycleEmails(db, brevoKey, { now = Date.now(), dryRun = false } = {}) {
+  const cfg = (await lifeRoot(db).get()).data() || {};
+  if (!cfg.enabled && !dryRun) return { enabled: false };
+  const only = Array.isArray(cfg.only) && cfg.only.length ? new Set(cfg.only.map(String)) : null;
+  const communityId = String(cfg.communityId || DEFAULT_COMMUNITY);
+  const emailCfg = (await db.doc("chat_config/email").get()).data() || {};
+  const max = Math.min(
+    Number.isFinite(Number(cfg.dailyMax)) ? Number(cfg.dailyMax) : DEFAULT_DAILY_MAX,
+    Number.isFinite(Number(emailCfg.dailyMax)) ? Number(emailCfg.dailyMax) : DEFAULT_DAILY_MAX,
+  );
+  const live = (await db.doc("alke_network/live").get()).data() || {};
+
+  const members = await db.collection("alke_members").get();
+  const out = { checked: 0, due: 0, sent: 0, noEmail: 0, optedOut: 0, capped: 0, failed: 0, plan: [] };
+  for (const m of members.docs) {
+    const id = m.id;
+    if (only && !only.has(id)) continue;
+    out.checked++;
+    const d = m.data();
+    const member = { createdAt: ms(d.createdAt), lastSessionAt: ms(d.lastSessionAt), sessionCount: d.sessionCount || 0 };
+    const stateRef = lifeRoot(db).collection("members").doc(id);
+    const state = stateFromDoc((await stateRef.get()).data() || {});
+    let prevSessionAt = null;
+    if (member.lastSessionAt && now - member.lastSessionAt < DAY && member.sessionCount >= 2) {
+      const two = await db.collection(`alke_members/${id}/sessions`).orderBy("startedAt", "desc").limit(2).get().catch(() => null);
+      if (two && two.size === 2) prevSessionAt = ms(two.docs[1].get("startedAt"));
+    }
+    const due = dueEmail(member, state, { now, prevSessionAt });
+    if (!due) continue;
+    out.due++;
+
+    const [person, account, banned] = await Promise.all([
+      db.doc(`nuru_people/${id}`).get(),
+      db.doc(`nuru_people/${id}/private/account`).get(),
+      db.doc(`chat_bans/${id}`).get(),
+    ]);
+    if (banned.exists) continue;
+    const email = cleanEmail(account.exists ? account.get("email") : "");
+    if (!email) {
+      out.noEmail++;
+      continue;
+    }
+    const prefs = dryRun ? (await db.doc(`chat_config/email/prefs/${id}`).get()).data() || {} : await prefsOf(db, id);
+    if (prefs.all === true || (prefs.off || []).includes(communityId)) {
+      out.optedOut++;
+      continue;
+    }
+    const mail = compose(due, {
+      name: person.exists ? person.get("name") : "",
+      streak: d.streak,
+      bestStreak: d.bestStreak,
+      sessions: d.sessionCount,
+      members: live.members,
+      phaseName: live.phaseName,
+    });
+    out.plan.push({ id, email: email.replace(/^(.).*@/, "$1…@"), kind: `${due.kind}${due.step}`, subject: mail.subject });
+    if (dryRun) continue;
+    if ((await reserve(db, 1, max)) < 1) {
+      out.capped++;
+      continue;
+    }
+    const unsubUrl = `${UNSUB_BASE}?${new URLSearchParams({ p: id, c: communityId, t: prefs.token })}`;
+    try {
+      await sendBrevo(brevoKey, {
+        to: email,
+        subject: mail.subject,
+        html: emailHtml(mail, { unsubUrl }),
+        senderName: "Kedo · ALKÉ Network",
+        headers: { "List-Unsubscribe": `<${unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+      });
+      await stateRef.set({ ...afterSend(member, state, due, now), lastSentAt: Timestamp.fromMillis(now) }, { merge: false });
+      out.sent++;
+    } catch (e) {
+      out.failed++;
+      logger.warn("lifecycle email failed", { id, kind: due.kind, step: due.step, err: String(e?.message || e) });
+    }
+  }
+  if (!dryRun) out.plan = out.plan.map(({ id, kind }) => ({ id, kind })); // the log keeps no addresses
+  return out;
+}
+
+/** The stored record's lastSentAt (a Timestamp) as millis, for dueEmail. */
+export function stateFromDoc(data = {}) {
+  return { ...data, lastSentAt: ms(data.lastSentAt) };
+}

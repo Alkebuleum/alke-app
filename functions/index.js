@@ -24,6 +24,7 @@ import { decideReview, handleStripeEvent, isAdmin, listReviews, startVerificatio
 import { deleteMembership } from "./account.js";
 import { addEmail, createAccount, reserveAlkerId, sendCode, verifyCode } from "./signup.js";
 import { communityStatus, creditCommunity } from "./community.js";
+import { sendLifecycleEmails } from "./lifecycle.js";
 
 /* Secrets (firebase functions:secrets:set NAME):
  *   STRIPE_SECRET_KEY               Stripe secret key (Identity enabled)
@@ -114,6 +115,12 @@ export const alkeBoost = onCall(async (req) => {
 /** Every 15 minutes: "your next session is ready" for sessions that just ended. */
 export const alkeReminders = onSchedule({ schedule: "every 15 minutes", timeoutSeconds: 300 }, async () => {
   logger.info("reminders", await sendSessionReminders(db));
+});
+
+/** 09:00 UTC: Kedo's lifecycle emails (welcome, slowing down, welcome back).
+ *  Off until alke_config/lifecycle.enabled (lifecycle.js). */
+export const alkeLifecycle = onSchedule({ schedule: "0 9 * * *", timeZone: "UTC", timeoutSeconds: 540, secrets: [BREVO_KEY] }, async () => {
+  logger.info("lifecycle", await sendLifecycleEmails(db, BREVO_KEY.value()));
 });
 
 /** 17:00 UTC: today's games, for members who turned game alerts on. */

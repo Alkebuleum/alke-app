@@ -42,16 +42,17 @@ function needEmail(raw) {
 
 /* ── Email ───────────────────────────────────────────────────────────── */
 
-export async function sendBrevo(apiKey, { to, subject, html }) {
+export async function sendBrevo(apiKey, { to, subject, html, senderName = "ALKÉ Network", headers = null }) {
   if (!apiKey) throw new Error("BREVO_API_KEY is not set");
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": apiKey, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
-      sender: { name: "ALKÉ Network", email: process.env.EMAIL_FROM || "noreply@alkebuleum.com" },
+      sender: { name: senderName, email: process.env.EMAIL_FROM || "noreply@alkebuleum.com" },
       to: [{ email: to }],
       subject,
       htmlContent: html,
+      ...(headers ? { headers } : {}),
     }),
   });
   if (!res.ok) throw new Error(`Brevo ${res.status}: ${await res.text()}`);
