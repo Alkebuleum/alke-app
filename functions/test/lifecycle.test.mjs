@@ -1,7 +1,7 @@
 // node --test test/lifecycle.test.mjs   (pure: no emulator)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DAY, afterSend, compose, dueEmail, emailHtml } from "../lifecycle.js";
+import { DAY, afterOutreach, afterSend, compose, dueEmail, dueOutreach, emailHtml } from "../lifecycle.js";
 
 const NOW = Date.UTC(2026, 11, 12, 9);
 const ago = (d) => NOW - d * DAY;
@@ -61,13 +61,15 @@ test("words follow the brand voice: Kedo signs, no amounts, provisional line, es
     { kind: "welcome", step: 1 }, { kind: "welcome", step: 2 }, { kind: "welcome", step: 3 },
     { kind: "lapse", step: 3 }, { kind: "lapse", step: 7 }, { kind: "lapse", step: 21 }, { kind: "lapse", step: 51 },
     { kind: "comeback", step: 9 },
+    { kind: "invite", step: 1 }, { kind: "invite", step: 2 }, { kind: "holder", step: 1 },
   ];
   for (const k of kinds) {
     const mail = compose(k, { name: "Ama <b>Mensah</b>", streak: 4, bestStreak: 12, sessions: 9, members: 21, phaseName: "Genesis" });
     const html = emailHtml(mail, { unsubUrl: "https://x/unsub?p=1&t=2" });
     const text = `${mail.subject} ${mail.paras.join(" ")}`;
     assert.doesNotMatch(text, /\bmin(e|ing)\b/i, `${k.kind}${k.step}: says mining`);
-    assert.doesNotMatch(text, /\bALKE\b(?! Rewards)/, `${k.kind}${k.step}: names an ALKE amount`);
+    assert.doesNotMatch(text, /\d[\d,.]*\s*(c?ALKE)\b/, `${k.kind}${k.step}: names an ALKE amount`);
+    assert.doesNotMatch(text, /exchange|listing|invest|return|hold on|buy more/i, `${k.kind}${k.step}: market words`);
     assert.doesNotMatch(text, /earn|profit|price|downline|team earnings/i, `${k.kind}${k.step}: earning words`);
     assert.match(html, /Kedo<br>/);
     assert.match(html, /KEDO · AI OPERATOR/);
@@ -78,4 +80,27 @@ test("words follow the brand voice: Kedo signs, no amounts, provisional line, es
     assert.doesNotMatch(html, /<b>Mensah/);
   }
   assert.equal(compose({ kind: "welcome", step: 1 }, { name: "Ama Mensah" }).subject, "Welcome to ALKÉ, Ama");
+});
+
+test("outreach: holders get the introduction once; others two invites 14 days apart, then nothing", () => {
+  const holder = { member: false, holder: true, createdAt: ago(40) };
+  assert.deepEqual(dueOutreach(holder, {}, { now: NOW }), { kind: "holder", step: 1 });
+  let st = afterOutreach({}, { kind: "holder", step: 1 }, { now: NOW });
+  assert.deepEqual(st.outreach, ["holder1", "invite1"]); // a non-Alker holder was invited in it
+  assert.equal(dueOutreach(holder, st, { now: NOW + 5 * DAY }), null);
+  assert.deepEqual(dueOutreach(holder, st, { now: NOW + 14 * DAY }), { kind: "invite", step: 2 });
+  st = afterOutreach(st, { kind: "invite", step: 2 }, { now: NOW + 14 * DAY });
+  assert.equal(dueOutreach(holder, st, { now: NOW + 90 * DAY }), null);
+
+  const gas = { member: false, holder: false, createdAt: ago(40) };
+  assert.deepEqual(dueOutreach(gas, {}, { now: NOW }), { kind: "invite", step: 1 });
+  assert.equal(dueOutreach({ ...gas, createdAt: ago(0.5) }, {}, { now: NOW }), null); // wallet made today
+  assert.equal(dueOutreach({ ...gas, member: true }, {}, { now: NOW }), null); // already an Alker
+  assert.equal(dueOutreach(gas, {}, { now: NOW, invites: false }), null); // switched off
+  // An Alker holder: the introduction only, no invites.
+  const alker = { member: true, holder: true, createdAt: ago(40) };
+  st = afterOutreach({}, { kind: "holder", step: 1 }, { now: NOW, member: true });
+  assert.deepEqual(st.outreach, ["holder1"]);
+  assert.equal(dueOutreach(alker, st, { now: NOW + 30 * DAY }), null);
+  assert.match(compose({ kind: "holder", step: 1 }, { member: true }).paras.join(" "), /You're also an Alker/);
 });

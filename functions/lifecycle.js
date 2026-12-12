@@ -189,6 +189,49 @@ export function compose(due, p = {}) {
       cta: { label: "Open ALKÉ", link: "/drill" },
     };
   }
+  if (due.kind === "invite" && due.step === 1) {
+    return {
+      subject: `${who === "Alker" ? "Your" : `${who}, your`} Nuru wallet is ready for ALKÉ`,
+      preheader: "Take part in ALKÉ Network every day, for free.",
+      paras: [
+        hi.replace("Alker", "there"),
+        "I'm Kedo, ALKÉ Network's AI operator. You set up a wallet in Nuru, so you're already one step from ALKÉ.",
+        "In the ALKÉ app you take part in the network every day, for free. Start a 24-hour drilling session, come back tomorrow for the next one, and build up ALKE Rewards as you go. There's nothing to buy, and your phone does no computing.",
+        "Sign in with the same account you use in Nuru. It takes a minute.",
+        `You'd be joining during ${phase}, the network's first phase.`,
+      ],
+      cta: { label: "Join ALKÉ free", link: "/" },
+    };
+  }
+  if (due.kind === "invite") {
+    return {
+      subject: "Your place in ALKÉ is still open",
+      preheader: "One drill a day. Free to join.",
+      paras: [
+        hi.replace("Alker", "there"),
+        "A couple of weeks ago I wrote to say your Nuru wallet is ready for ALKÉ. Your place is still open.",
+        `${members[0].toUpperCase()}${members.slice(1)} have joined ${phase} so far. Under the published Genesis rules, each drill counts most in the first brackets, and the reward steps down as the network grows.`,
+        "Joining is free: sign in with your Nuru account and start your first drill. This is the last time I'll write about it.",
+      ],
+      cta: { label: "Join ALKÉ free", link: "/" },
+    };
+  }
+  if (due.kind === "holder") {
+    return {
+      subject: "A note from Kedo, ALKÉ Network's operator",
+      preheader: "Who I am, keeping your wallet safe, and what's next.",
+      paras: [
+        hi.replace("Alker", "there"),
+        "I'm Kedo, the AI that operates ALKÉ Network day to day. You hold ALKE in your Nuru wallet, so from time to time I'll send you short, factual updates on how the network is coming along: what's live, and what's still in development.",
+        "First, your safety. The ALKE in your wallet is yours, and only you hold its keys. Nobody from ALKÉ or Nuru will ever ask for your recovery phrase or keys, or ask you to send ALKE to \"verify\" or \"upgrade\" anything. If anyone does, it's a scam.",
+        "Where we're headed: ALKÉ Network is preparing for the post-quantum era. That work is in development, and I'll tell you plainly as each part goes live.",
+        p.member
+          ? "You're also an Alker. Drilling in the ALKÉ app builds up ALKE Rewards, which are separate from the ALKE in your wallet."
+          : "You can also take part every day in the ALKÉ app, for free. Drilling there builds up ALKE Rewards, which are separate from the ALKE in your wallet.",
+      ],
+      cta: p.member ? { label: "Open ALKÉ", link: "/drill" } : { label: "Join ALKÉ free", link: "/" },
+    };
+  }
   // Lapse.
   if (due.step === 3) {
     return neverDrilled
@@ -282,7 +325,7 @@ ${paras}
 <tr><td style="padding-top:30px;font-size:16px;line-height:22px;color:${B.cream}">Kedo<br><span style="font-size:11px;letter-spacing:.1em;color:${B.copper}">KEDO · AI OPERATOR</span></td></tr>
 </table></td></tr>
 <tr><td style="padding:24px 4px 0;font-size:12px;line-height:18px;color:${B.fog}">
-Kedo is an AI. He runs ALKÉ day to day, in the open; the Alkebuleum Foundation is ALKÉ's accountable steward. Kedo never holds funds or gives financial advice.<br><br>
+Kedo is an AI. He runs ALKÉ day to day, in the open; the Alkebuleum Foundation is ALKÉ's accountable steward. Kedo never holds funds or gives financial advice, and nothing in this email is financial advice.<br><br>
 Participation rewards are provisional. They are not currently transferable or redeemable blockchain coins.<br><br>
 ALKÉ will never ask for your password, seed phrase or private keys.<br><br>
 Your place in tomorrow starts here.<br>${unsubUrl ? `<a href="${esc(unsubUrl)}" style="color:${B.fog}">Stop these emails</a> · ` : ""}<a href="${SITE}" style="color:${B.fog}">alke.network</a>
@@ -290,7 +333,7 @@ Your place in tomorrow starts here.<br>${unsubUrl ? `<a href="${esc(unsubUrl)}" 
 </table></td></tr></table></body></html>`;
 }
 
-/* ── The daily run ───────────────────────────────────────────────────── */
+/* ── Sending ─────────────────────────────────────────────────────────── */
 
 const lifeRoot = (db) => db.doc("alke_config/lifecycle");
 const cleanEmail = (e) => {
@@ -335,14 +378,83 @@ async function reserve(db, want, max) {
   });
 }
 
+/* ── Nuru wallet people (not only ALKE members) ──────────────────────── */
+
+export const INVITE_AGAIN = 14; // days from the first invite to the second (the last)
+export const HOLDER_MIN = 100; // ALKE in their wallet to count as a holder (below: setup gas)
+
 /**
- * Sends today's lifecycle emails. Off unless alke_config/lifecycle.enabled.
+ * Kedo's emails to Nuru wallet people (alke_config/lifecycle.invites / .holders):
+ *   holder 1   once, to anyone holding [HOLDER_MIN]+ ALKE: who Kedo is, wallet
+ *              safety, what's live and in development (an invite too, for
+ *              holders who aren't Alkers yet — it counts as invite 1)
+ *   invite 1-2 to wallet people who haven't joined the ALKE app: drill for
+ *              free; a second [INVITE_AGAIN] days later; then never again
+ *   p: { member, holder, createdAt }  state: their lifecycle record
+ */
+export function dueOutreach(p, state = {}, { now = Date.now(), holders = true, invites = true } = {}) {
+  if (state.lastSentAt && now - state.lastSentAt < MIN_GAP) return null;
+  const sent = new Set(state.outreach || []);
+  if (holders && p.holder && !sent.has("holder1")) return { kind: "holder", step: 1 };
+  if (!invites || p.member) return null;
+  if (p.createdAt && now - p.createdAt < DAY) return null; // a wallet made today: let them settle in
+  if (!sent.has("invite1")) return { kind: "invite", step: 1 };
+  if (!sent.has("invite2") && state.invitedAt && now - state.invitedAt >= INVITE_AGAIN * DAY) return { kind: "invite", step: 2 };
+  return null;
+}
+
+/** The record after an outreach email ([member]: already an Alker). */
+export function afterOutreach(state = {}, due, { now = Date.now(), member = false } = {}) {
+  const got = new Set(state.outreach || []);
+  got.add(`${due.kind}${due.step}`);
+  const next = { ...state, lastSentAt: now, lastKind: `${due.kind}${due.step}` };
+  // A holder who isn't an Alker was invited in the holder email.
+  if ((due.kind === "invite" && due.step === 1) || (due.kind === "holder" && !member)) {
+    got.add("invite1");
+    next.invitedAt = state.invitedAt || now;
+  }
+  next.outreach = [...got].sort();
+  return next;
+}
+
+const ALK_RPC = "https://rpc.alkebuleum.com";
+/** ALKE (native, Alkebuleum) at [addresses], or null when the node didn't answer. */
+async function alkeBalance(addresses) {
+  let total = 0n;
+  for (const a of addresses) {
+    let got = null;
+    for (let i = 0; i < 3 && got == null; i++) {
+      try {
+        const r = await fetch(ALK_RPC, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getBalance", params: [a, "latest"] }),
+          signal: AbortSignal.timeout(8000),
+        });
+        const j = await r.json();
+        if (typeof j.result === "string") got = BigInt(j.result);
+      } catch {
+        /* retry */
+      }
+    }
+    if (got == null) return null;
+    total += got;
+  }
+  return Number(total / 10n ** 12n) / 1e6;
+}
+
+/* ── The daily run ───────────────────────────────────────────────────── */
+
+/**
+ * Sends today's lifecycle emails. Off unless alke_config/lifecycle.enabled;
+ * the Nuru wallet people also need .invites / .holders.
  * [dryRun]: works out who'd get what, sends and writes nothing.
  */
 export async function sendLifecycleEmails(db, brevoKey, { now = Date.now(), dryRun = false } = {}) {
   const cfg = (await lifeRoot(db).get()).data() || {};
   if (!cfg.enabled && !dryRun) return { enabled: false };
   const only = Array.isArray(cfg.only) && cfg.only.length ? new Set(cfg.only.map(String)) : null;
+  const exclude = new Set((Array.isArray(cfg.exclude) ? cfg.exclude : []).map(String));
   const communityId = String(cfg.communityId || DEFAULT_COMMUNITY);
   const emailCfg = (await db.doc("chat_config/email").get()).data() || {};
   const max = Math.min(
@@ -350,12 +462,57 @@ export async function sendLifecycleEmails(db, brevoKey, { now = Date.now(), dryR
     Number.isFinite(Number(emailCfg.dailyMax)) ? Number(emailCfg.dailyMax) : DEFAULT_DAILY_MAX,
   );
   const live = (await db.doc("alke_network/live").get()).data() || {};
+  const out = { checked: 0, due: 0, sent: 0, noEmail: 0, optedOut: 0, capped: 0, failed: 0, unknownBalance: 0, plan: [] };
 
+  const inboxes = new Set(); // one email per address per run (people with several accounts)
+  /** Checks, then sends [mail] to [id] and stores [next] as their record. */
+  async function deliver(id, email, due, mail, stateRef, next) {
+    if (!email) {
+      out.noEmail++;
+      return;
+    }
+    if (inboxes.has(email)) {
+      out.sameInbox = (out.sameInbox || 0) + 1;
+      return;
+    }
+    if ((await db.doc(`chat_bans/${id}`).get()).exists) return;
+    const prefs = dryRun ? (await db.doc(`chat_config/email/prefs/${id}`).get()).data() || {} : await prefsOf(db, id);
+    if (prefs.all === true || (prefs.off || []).includes(communityId)) {
+      out.optedOut++;
+      return;
+    }
+    inboxes.add(email);
+    out.plan.push({ id, email: email.replace(/^(.).*@/, "$1…@"), kind: `${due.kind}${due.step}`, subject: mail.subject });
+    if (dryRun) return;
+    if ((await reserve(db, 1, max)) < 1) {
+      out.capped++;
+      return;
+    }
+    const unsubUrl = `${UNSUB_BASE}?${new URLSearchParams({ p: id, c: communityId, t: prefs.token })}`;
+    try {
+      await sendBrevo(brevoKey, {
+        to: email,
+        subject: mail.subject,
+        html: emailHtml(mail, { unsubUrl }),
+        senderName: "Kedo · ALKÉ Network",
+        headers: { "List-Unsubscribe": `<${unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+      });
+      const stamp = (v) => (typeof v === "number" ? Timestamp.fromMillis(v) : v);
+      await stateRef.set({ ...next, lastSentAt: stamp(next.lastSentAt), ...(next.invitedAt ? { invitedAt: stamp(next.invitedAt) } : {}) }, { merge: false });
+      out.sent++;
+    } catch (e) {
+      out.failed++;
+      logger.warn("lifecycle email failed", { id, kind: due.kind, step: due.step, err: String(e?.message || e) });
+    }
+  }
+
+  // 1. ALKE members: welcome, slowing down, welcome back.
   const members = await db.collection("alke_members").get();
-  const out = { checked: 0, due: 0, sent: 0, noEmail: 0, optedOut: 0, capped: 0, failed: 0, plan: [] };
+  const memberIds = new Set(members.docs.map((m) => m.id));
+  const done = new Set(); // one email per person per run
   for (const m of members.docs) {
     const id = m.id;
-    if (only && !only.has(id)) continue;
+    if ((only && !only.has(id)) || exclude.has(id)) continue;
     out.checked++;
     const d = m.data();
     const member = { createdAt: ms(d.createdAt), lastSessionAt: ms(d.lastSessionAt), sessionCount: d.sessionCount || 0 };
@@ -369,57 +526,58 @@ export async function sendLifecycleEmails(db, brevoKey, { now = Date.now(), dryR
     const due = dueEmail(member, state, { now, prevSessionAt });
     if (!due) continue;
     out.due++;
-
-    const [person, email, banned] = await Promise.all([
-      db.doc(`nuru_people/${id}`).get(),
-      emailOf(db, id),
-      db.doc(`chat_bans/${id}`).get(),
-    ]);
-    if (banned.exists) continue;
-    if (!email) {
-      out.noEmail++;
-      continue;
-    }
-    const prefs = dryRun ? (await db.doc(`chat_config/email/prefs/${id}`).get()).data() || {} : await prefsOf(db, id);
-    if (prefs.all === true || (prefs.off || []).includes(communityId)) {
-      out.optedOut++;
-      continue;
-    }
+    done.add(id);
+    const person = await db.doc(`nuru_people/${id}`).get();
     const mail = compose(due, {
       name: person.exists ? person.get("name") : "",
-      streak: d.streak,
-      bestStreak: d.bestStreak,
-      sessions: d.sessionCount,
-      members: live.members,
-      phaseName: live.phaseName,
+      streak: d.streak, bestStreak: d.bestStreak, sessions: d.sessionCount,
+      members: live.members, phaseName: live.phaseName,
     });
-    out.plan.push({ id, email: email.replace(/^(.).*@/, "$1…@"), kind: `${due.kind}${due.step}`, subject: mail.subject });
-    if (dryRun) continue;
-    if ((await reserve(db, 1, max)) < 1) {
-      out.capped++;
-      continue;
-    }
-    const unsubUrl = `${UNSUB_BASE}?${new URLSearchParams({ p: id, c: communityId, t: prefs.token })}`;
-    try {
-      await sendBrevo(brevoKey, {
-        to: email,
-        subject: mail.subject,
-        html: emailHtml(mail, { unsubUrl }),
-        senderName: "Kedo · ALKÉ Network",
-        headers: { "List-Unsubscribe": `<${unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    await deliver(id, await emailOf(db, id), due, mail, stateRef, afterSend(member, state, due, now));
+  }
+
+  // 2. Nuru wallet people: holders' introduction, invitations to ALKE.
+  if (cfg.invites || cfg.holders || dryRun) {
+    const holderMin = Number.isFinite(Number(cfg.holderMin)) ? Number(cfg.holderMin) : HOLDER_MIN;
+    const wallets = await db.collection("ain_cache").get();
+    for (const w of wallets.docs) {
+      const ain = w.id;
+      const v = w.data();
+      const addrs = [v.aaWallet, v.signer, v.eoa].filter((a) => typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a));
+      if (!addrs.length) continue;
+      const link = await db.doc(`nuru_wallets/${ain}`).get();
+      const id = (link.exists && link.get("nuruId")) || ain; // the person (their Nuru ID once linked)
+      if ((only && !only.has(id) && !only.has(ain)) || exclude.has(id) || exclude.has(ain) || done.has(id)) continue;
+      out.checked++;
+      const member = memberIds.has(id) || memberIds.has(ain);
+      const stateRef = lifeRoot(db).collection("members").doc(id);
+      const state = stateFromDoc((await stateRef.get()).data() || {});
+      // Nothing left for this person: skip the chain read.
+      const sent = new Set(state.outreach || []);
+      if (sent.has("holder1") && (member || sent.has("invite2"))) continue;
+      const balance = await alkeBalance([...new Set(addrs.map((a) => a.toLowerCase()))]);
+      if (balance == null) {
+        out.unknownBalance++;
+        continue;
+      }
+      const due = dueOutreach({ member, holder: balance >= holderMin, createdAt: ms(v.createdAt) }, state, {
+        now, holders: !!cfg.holders || dryRun, invites: !!cfg.invites || dryRun,
       });
-      await stateRef.set({ ...afterSend(member, state, due, now), lastSentAt: Timestamp.fromMillis(now) }, { merge: false });
-      out.sent++;
-    } catch (e) {
-      out.failed++;
-      logger.warn("lifecycle email failed", { id, kind: due.kind, step: due.step, err: String(e?.message || e) });
+      if (!due) continue;
+      out.due++;
+      done.add(id);
+      const person = await db.doc(`nuru_people/${id}`).get();
+      const name = (person.exists && person.get("name")) || v.firstName || "";
+      const mail = compose(due, { name, member, members: live.members, phaseName: live.phaseName });
+      const email = (await emailOf(db, id)) || cleanEmail(v.email);
+      await deliver(id, email, due, mail, stateRef, afterOutreach(state, due, { now, member }));
     }
   }
   if (!dryRun) out.plan = out.plan.map(({ id, kind }) => ({ id, kind })); // the log keeps no addresses
   return out;
 }
 
-/** The stored record's lastSentAt (a Timestamp) as millis, for dueEmail. */
+/** The stored record's times (Timestamps) as millis, for dueEmail / dueOutreach. */
 export function stateFromDoc(data = {}) {
-  return { ...data, lastSentAt: ms(data.lastSentAt) };
+  return { ...data, lastSentAt: ms(data.lastSentAt), invitedAt: ms(data.invitedAt) };
 }
