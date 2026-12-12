@@ -274,7 +274,7 @@ export function emailHtml(mail, { unsubUrl = "" } = {}) {
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(mail.preheader || "")}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${B.ink};padding:36px 16px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;font-family:${B.font}">
-<tr><td style="padding:0 4px 28px"><a href="${SITE}"><img src="${B.lockup}" width="200" height="40" alt="ALKÉ NETWORK" style="display:block;border:0;width:200px;height:40px"></a></td></tr>
+<tr><td style="padding:0 4px 28px"><a href="${SITE}"><img src="${B.lockup}" width="200" height="40" alt="ALKÉ NETWORK" style="display:block;border:0;width:200px;height:40px;color:${B.cream};font-size:16px;font-weight:600;letter-spacing:.1em;line-height:40px"></a></td></tr>
 <tr><td style="border:1px solid ${B.slate};border-radius:20px;padding:32px 28px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 ${paras}
