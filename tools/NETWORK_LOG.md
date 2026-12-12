@@ -53,6 +53,13 @@ about, or work that isn't about Alke Network and its apps.
 - Log it once the milestone is real (deployed, shipped, held) and tell the person you're working with what you
   logged. Unsure whether it's major, or whether it's public? Ask them.
 
+## Catching up (on demand)
+
+There's no schedule: the log is caught up whenever someone starts working in a tracked repo with an AI. At the start,
+the AI runs `list --project <name> --days 60`, compares it with `git log` since the last entry, and if major
+milestones are missing, lists them in one short message. It logs only the ones the person approves; nothing missing
+→ it says nothing. Asking "check the log" does the same at any time.
+
 ## Agent access (private, one key per agent)
 
 AI agents that don't run on this machine (Kedo or Puvv elsewhere, an agent on another developer's machine, a
