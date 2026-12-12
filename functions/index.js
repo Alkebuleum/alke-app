@@ -25,6 +25,7 @@ import { deleteMembership } from "./account.js";
 import { addEmail, createAccount, reserveAlkerId, sendCode, verifyCode } from "./signup.js";
 import { communityStatus, creditCommunity } from "./community.js";
 import { sendLifecycleEmails } from "./lifecycle.js";
+import { handleNetworkLog } from "./network_log.js";
 
 /* Secrets (firebase functions:secrets:set NAME):
  *   STRIPE_SECRET_KEY               Stripe secret key (Identity enabled)
@@ -209,4 +210,16 @@ export const alkeCommunity = onCall(async (req) => {
 
 export const alkeDeleteAccount = onCall({ secrets: [STRIPE_KEY], timeoutSeconds: 300 }, async (req) => {
   return deleteMembership(db, STRIPE_KEY.value(), memberId(req), req.data || {});
+});
+
+// The Alke Network activity log, for AI agents with their own key (private:
+// nothing without a key; keys made with tools/network-log.mjs keys create).
+export const alkeNetworkLog = onRequest({ maxInstances: 2, timeoutSeconds: 30 }, async (req, res) => {
+  try {
+    const { status, body } = await handleNetworkLog(db, req);
+    res.status(status).json(body);
+  } catch (e) {
+    logger.error("network log failed", { err: String(e?.message || e) });
+    res.status(500).json({ error: "Something went wrong" });
+  }
 });
