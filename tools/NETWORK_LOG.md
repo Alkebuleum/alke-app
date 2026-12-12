@@ -53,6 +53,17 @@ about, or work that isn't about Alke Network and its apps.
 - Log it once the milestone is real (deployed, shipped, held) and tell the person you're working with what you
   logged. Unsure whether it's major, or whether it's public? Ask them.
 
+## The team portal (people, not code)
+
+The core team and leads log their activity in the ALKÉ app: **Settings → ALKE team → Team activity**
+(`/team/activity`; server `functions/team.js`, callable `alkeTeam`). Same log, same rules; entries are signed
+`team:<Nuru ID>` with the person's name in `byName`.
+
+- **Roles:** admins (`alke_admins`) add people as **Lead** or **Core team** on that page (`alke_config/team/members`).
+- **Public:** everything starts team-only; only leads and admins make an entry public (any entry, code ones too).
+- **Editing:** people change or remove their own entries for 7 days; admins any team entry.
+- **Reminder:** Fridays 15:00 UTC, a push (`alkeTeamReminder`) to team members with nothing logged that week.
+
 ## Catching up (on demand)
 
 There's no schedule: the log is caught up whenever someone starts working in a tracked repo with an AI. At the start,

@@ -95,6 +95,7 @@ export async function listEntries(db, { days = 7, area, project, publicOnly = fa
         public: !!v.public,
         ...(v.link ? { link: v.link } : {}),
         by: v.by,
+        ...(v.byName ? { byName: v.byName } : {}),
       };
     })
     .filter((e) => (!area || e.area === area) && (!project || e.project === project) && (!publicOnly || e.public));

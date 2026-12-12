@@ -7,6 +7,7 @@ import { AppPage, Avatar, Ico, Row, Section, SubBar } from "../../ui/shell";
 import { RULES } from "../onboarding/Rules";
 import { enablePush, pushState, usePrefs } from "../../lib/notifications";
 import { amIAdmin, useVerification, verificationLabel } from "../../lib/verification";
+import { myTeamRole } from "../../lib/team";
 
 function maskEmail(e) {
   if (!e || !e.includes("@")) return "";
@@ -33,12 +34,14 @@ export default function Settings() {
   const verification = useVerification();
   const [push, setPush] = useState(pushState);
   const [admin, setAdmin] = useState(false);
+  const [team, setTeam] = useState(null);
 
   useEffect(() => {
     let live = true;
     amIAdmin()
       .then((a) => live && setAdmin(a))
       .catch(() => {});
+    myTeamRole().then((r) => live && setTeam(r));
     return () => {
       live = false;
     };
@@ -143,15 +146,22 @@ export default function Settings() {
         </ul>
       </Section>
 
-      {admin ? (
+      {admin || team ? (
         <Section title="ALKE team">
           <ul className="ob-list">
             <li>
-              <Row to="/team/reviews" icon={<Ico.Shield />} title="ID reviews" sub="Manual personhood checks waiting" />
+              <Row to="/team/activity" icon={<Ico.History />} title="Team activity" sub="Log what the team did this week" />
             </li>
-            <li>
-              <Row to="/team/ambassadors" icon={<Ico.Star />} title="Ambassadors" sub="Applications and ambassador status" />
-            </li>
+            {admin ? (
+              <>
+                <li>
+                  <Row to="/team/reviews" icon={<Ico.Shield />} title="ID reviews" sub="Manual personhood checks waiting" />
+                </li>
+                <li>
+                  <Row to="/team/ambassadors" icon={<Ico.Star />} title="Ambassadors" sub="Applications and ambassador status" />
+                </li>
+              </>
+            ) : null}
           </ul>
         </Section>
       ) : null}

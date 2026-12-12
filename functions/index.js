@@ -26,6 +26,7 @@ import { addEmail, createAccount, reserveAlkerId, sendCode, verifyCode } from ".
 import { communityStatus, creditCommunity } from "./community.js";
 import { sendLifecycleEmails } from "./lifecycle.js";
 import { handleNetworkLog } from "./network_log.js";
+import { quietThisWeek, teamAction } from "./team.js";
 
 /* Secrets (firebase functions:secrets:set NAME):
  *   STRIPE_SECRET_KEY               Stripe secret key (Identity enabled)
@@ -222,4 +223,21 @@ export const alkeNetworkLog = onRequest({ maxInstances: 2, timeoutSeconds: 30 },
     logger.error("network log failed", { err: String(e?.message || e) });
     res.status(500).json({ error: "Something went wrong" });
   }
+});
+
+// The ALKÉ team portal: the core team and leads log activity (Settings → ALKÉ team).
+export const alkeTeam = onCall(async (req) => teamAction(db, memberId(req), req.data || {}));
+
+// Fridays 15:00 UTC: a push to team members who haven't logged anything this week.
+export const alkeTeamReminder = onSchedule({ schedule: "0 15 * * 5", timeZone: "UTC" }, async () => {
+  const ids = await quietThisWeek(db);
+  for (const id of ids) {
+    await notify(db, id, {
+      kind: "team",
+      title: "Anything to log this week?",
+      body: "Add what the team did this week to the network's activity log. It takes a minute.",
+      link: "/team/activity",
+    });
+  }
+  logger.info("team reminder", { sent: ids.length });
 });
