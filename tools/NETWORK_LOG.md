@@ -53,16 +53,20 @@ about, or work that isn't about Alke Network and its apps.
 - Log it once the milestone is real (deployed, shipped, held) and tell the person you're working with what you
   logged. Unsure whether it's major, or whether it's public? Ask them.
 
-## The team portal (people, not code)
+## Team reports (people, not code): kedo.im
 
-The core team and leads log their activity in the ALKÉ app: **Settings → ALKE team → Team activity**
-(`/team/activity`; server `functions/team.js`, callable `alkeTeam`). Same log, same rules; entries are signed
-`team:<Nuru ID>` with the person's name in `byName`.
+The team logs its activity in **Kedo** (kedo.im/admin → Alke Network → Reports), not in the ALKÉ app. Each person
+signs in to Kedo with their own login; an admin gives them their projects and roles there (Media: posts and accounts;
+Lead: reports, with the report types they may file: foundation, community activity, ambassador activity, team
+activity). Kedo writes the entries through its own key, which has the `team` scope: entries are signed
+`team:kedo:<Kedo user id>` with the person's name in `byName`, and the report type in `kind` when it adds to the area
+(e.g. `ambassadors`).
 
-- **Roles:** admins (`alke_admins`) add people as **Lead** or **Core team** on that page (`alke_config/team/members`).
-- **Public:** everything starts team-only; only leads and admins make an entry public (any entry, code ones too).
-- **Editing:** people change or remove their own entries for 7 days; admins any team entry.
-- **Reminder:** Fridays 15:00 UTC, a push (`alkeTeamReminder`) to team members with nothing logged that week.
+- **Public:** a lead may tick "may be shared with the community"; otherwise team only. Admins change it later, on any entry.
+- **Editing:** people change or remove their own reports for 7 days; admins any team report.
+- **The `team` scope** (Kedo's key only) lets a key pass `person` + `byName` when adding, `PATCH ?id=` an entry's
+  `public` (any entry) or fields (its own team entries) and `DELETE ?id=` its own team entries. Kedo checks who may.
+  Daily cap for a team key: 300 (Kedo caps each person at 30).
 
 ## Catching up (on demand)
 
@@ -88,7 +92,7 @@ POST {"area","project","status","title","summary","public"?,"link"?,"at"?:"YYYY-
 Keys (made and managed only from this machine; the key is shown once and never stored, only its hash):
 
 ```
-node tools/network-log.mjs keys create --name kedo --scopes read,write     # read and/or write
+node tools/network-log.mjs keys create --name kedo --scopes read,write,team   # read, write; team = writes for people (Kedo)
 node tools/network-log.mjs keys create --name partner-bot --scopes read --public-only
 node tools/network-log.mjs keys list                                       # who, last used, writes
 node tools/network-log.mjs keys revoke --name kedo                         # stops it at once (401)

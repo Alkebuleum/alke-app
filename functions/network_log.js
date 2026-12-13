@@ -11,6 +11,8 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 export const AREAS = ["network", "dev", "team", "foundation", "community"];
 export const STATUSES = ["live", "in_development", "planned", "done"];
 export const MAX_WRITES_PER_DAY = 30; // per key
+export const MAX_TEAM_WRITES_PER_DAY = 300; // a "team" key writes for many people (it caps each one itself)
+export const SCOPES = ["read", "write", "team"];
 const DAY = 86400000;
 
 /** ISO week, e.g. "2026-W50". */
@@ -37,6 +39,7 @@ export function problems(e) {
   if (/\d[\d,.]*\s*(k|m)?\s*(c?ALKE|MAH|USDC|USD|\$)/i.test(text) || /\$\s?\d/.test(text)) out.push("no amounts or prices");
   if (/\b(price|pump|moon|profits?|ROI|returns? on|invest(ment|ors?)?|listing|listed on)\b/i.test(text)) out.push("no price / market / investment words (brand voice)");
   if (e.link && !/^https:\/\//.test(e.link)) out.push("link must be https://");
+  if (e.kind != null && !/^[a-z][a-z-]{1,30}$/.test(e.kind)) out.push("kind: a short lowercase label, e.g. ambassadors");
   return out;
 }
 
@@ -50,6 +53,7 @@ export function entryOf(input = {}, by) {
     summary: String(input.summary || "").trim(),
     public: input.public === true,
     ...(input.link ? { link: String(input.link) } : {}),
+    ...(input.kind ? { kind: String(input.kind) } : {}),
     by: String(by || input.by || `ai:${String(input.project || "unknown").toLowerCase()}`),
   };
 }
@@ -96,6 +100,7 @@ export async function listEntries(db, { days = 7, area, project, publicOnly = fa
         ...(v.link ? { link: v.link } : {}),
         by: v.by,
         ...(v.byName ? { byName: v.byName } : {}),
+        ...(v.kind ? { kind: v.kind } : {}),
       };
     })
     .filter((e) => (!area || e.area === area) && (!project || e.project === project) && (!publicOnly || e.public));
@@ -109,8 +114,8 @@ export const agentsCol = (db) => db.collection("alke_config").doc("network_log")
 /** Makes a key for agent [name]; returns the key (shown once). */
 export async function createAgentKey(db, { name, scopes = ["read"], publicOnly = false }) {
   if (!/^[a-z0-9][a-z0-9._-]{1,40}$/.test(String(name || ""))) throw new Error("name: a short lowercase name, e.g. kedo, puvv, nuru-agent");
-  const bad = scopes.filter((s) => !["read", "write"].includes(s));
-  if (bad.length || !scopes.length) throw new Error("scopes: read and/or write");
+  const bad = scopes.filter((s) => !SCOPES.includes(s));
+  if (bad.length || !scopes.length) throw new Error("scopes: read, write and/or team");
   const taken = await agentsCol(db).where("name", "==", name).where("revoked", "==", false).get();
   if (!taken.empty) throw new Error(`"${name}" already has a key: revoke it first to make a new one`);
   const key = `nlk_${randomBytes(32).toString("base64url")}`;
@@ -121,8 +126,14 @@ export async function createAgentKey(db, { name, scopes = ["read"], publicOnly =
 /* ── The HTTP endpoint ───────────────────────────────────────────────── */
 
 /**
- * GET  ?days=7&area=&project=   → {entries}
- * POST {area, project, status, title, summary, public?, link?, at?} → {id, week}
+ * GET    ?days=7&area=&project=   → {entries}
+ * POST   {area, project, status, title, summary, public?, link?, at?, kind?} → {id, week}
+ * Keys with the "team" scope (Kedo's: the team logs through kedo.im) also:
+ * POST   … + person, byName        → signed team:<agent>:<person>, with the person's name
+ * PATCH  ?id= {public}              → any entry public / team only
+ * PATCH  ?id= {title, summary, …}   → change one of its own team entries
+ * DELETE ?id=                       → remove one of its own team entries
+ * (Who in the team may do what is the agent's check: Kedo's roles.)
  * Authorization: Bearer <agent key>. Returns {status, body}.
  */
 export async function handleNetworkLog(db, req, { now = Date.now() } = {}) {
@@ -151,7 +162,13 @@ export async function handleNetworkLog(db, req, { now = Date.now() } = {}) {
     if (Number.isNaN(at.getTime()) || at.getTime() > now + DAY || at.getTime() < now - 30 * DAY) {
       return { status: 400, body: { error: "at: YYYY-MM-DD, within the last 30 days" } };
     }
-    const entry = entryOf(body, `agent:${a.name}`);
+    const person = can("team") && body.person != null ? String(body.person) : null;
+    if (person != null && !/^[\w-]{1,128}$/.test(person)) return { status: 400, body: { error: "person: the person's id in your system" } };
+    const entry = entryOf(body, person ? `${teamTag(a.name)}${person}` : `agent:${a.name}`);
+    if (person) {
+      const byName = String(body.byName || "").trim().slice(0, 60);
+      if (byName) entry.byName = byName;
+    }
     const bad = problems(entry);
     if (bad.length) return { status: 400, body: { error: "Not logged", problems: bad } };
     const dup = await duplicateOf(db, entry, at);
@@ -161,13 +178,57 @@ export async function handleNetworkLog(db, req, { now = Date.now() } = {}) {
     const ok = await db.runTransaction(async (tx) => {
       const d = await tx.get(agentRef);
       const n = d.get("writesDay") === today ? Number(d.get("writesToday") || 0) : 0;
-      if (n >= MAX_WRITES_PER_DAY) return false;
+      if (n >= (can("team") ? MAX_TEAM_WRITES_PER_DAY : MAX_WRITES_PER_DAY)) return false;
       tx.update(agentRef, { writesDay: today, writesToday: n + 1, writes: FieldValue.increment(1) });
       return true;
     });
-    if (!ok) return { status: 429, body: { error: `At most ${MAX_WRITES_PER_DAY} entries a day per key` } };
+    if (!ok) return { status: 429, body: { error: `At most ${can("team") ? MAX_TEAM_WRITES_PER_DAY : MAX_WRITES_PER_DAY} entries a day per key` } };
     return { status: 201, body: await addEntry(db, entry, at) };
   }
 
-  return { status: 405, body: { error: "GET or POST" } };
+  if (req.method === "PATCH" || req.method === "DELETE") {
+    if (!can("write") || !can("team")) return { status: 403, body: { error: "Only team keys can change or remove entries" } };
+    const body = typeof req.body === "object" && req.body ? req.body : {};
+    const id = String(req.query?.id || body.id || "");
+    if (!/^[\w-]{1,64}$/.test(id)) return { status: 400, body: { error: "id: the entry's id" } };
+    const ref = db.collection("network_log").doc(id);
+    const d = await ref.get();
+    if (!d.exists) return { status: 404, body: { error: "No such entry" } };
+    const cur = d.data();
+    const own = String(cur.by || "").startsWith(teamTag(a.name));
+    const fields = Object.keys(body).filter((k) => k !== "id");
+
+    if (req.method === "DELETE") {
+      if (!own) return { status: 403, body: { error: "Only entries this key's team logged can be removed" } };
+      await ref.delete();
+      return { status: 200, body: { ok: true } };
+    }
+    if (fields.length === 1 && fields[0] === "public") {
+      await ref.update({ public: body.public === true, publishedBy: `agent:${a.name}`, publishedAt: FieldValue.serverTimestamp() });
+      return { status: 200, body: { ok: true } };
+    }
+    if (!own) return { status: 403, body: { error: "Only entries this key's team logged can be changed" } };
+    const next = entryOf({ ...cur, ...body, public: body.public === undefined ? cur.public === true : body.public === true }, cur.by);
+    if (cur.byName) next.byName = cur.byName;
+    const bad = problems(next);
+    if (bad.length) return { status: 400, body: { error: "Not saved", problems: bad } };
+    const update = { ...next, editedAt: FieldValue.serverTimestamp() };
+    if (cur.link && !next.link) update.link = FieldValue.delete();
+    if (cur.kind && !next.kind) update.kind = FieldValue.delete();
+    if (body.at) {
+      const at = new Date(`${String(body.at).slice(0, 10)}T12:00:00Z`);
+      if (Number.isNaN(at.getTime()) || at.getTime() > now + DAY || at.getTime() < now - 30 * DAY) {
+        return { status: 400, body: { error: "at: YYYY-MM-DD, within the last 30 days" } };
+      }
+      update.at = Timestamp.fromDate(at);
+      update.week = isoWeek(at);
+    }
+    await ref.update(update);
+    return { status: 200, body: { ok: true } };
+  }
+
+  return { status: 405, body: { error: "GET, POST, PATCH or DELETE" } };
 }
+
+/** The by-prefix of entries a team key logged for its people. */
+export const teamTag = (agentName) => `team:${agentName}:`;

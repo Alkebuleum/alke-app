@@ -45,7 +45,6 @@ const Ambassador = lazy(() => import("./pages/app/Ambassador"));
 const AmbassadorHow = lazy(() => import("./pages/app/AmbassadorHow"));
 const AmbassadorApply = lazy(() => import("./pages/app/AmbassadorApply"));
 const AmbassadorReviews = lazy(() => import("./pages/app/AmbassadorReviews"));
-const TeamActivity = lazy(() => import("./pages/app/TeamActivity"));
 const Profile = lazy(() => import("./pages/app/Profile"));
 const Notifications = lazy(() => import("./pages/app/Notifications"));
 const Settings = lazy(() => import("./pages/app/Settings"));
@@ -217,7 +216,6 @@ const ROUTES = [
   ["/ambassador/how", member(<AmbassadorHow />)],
   ["/ambassador/apply", member(<AmbassadorApply />)],
   ["/team/ambassadors", member(<AmbassadorReviews />)],
-  ["/team/activity", member(<TeamActivity />)],
   // The Network tab now holds the Ambassador Program.
   ["/network", <Navigate to="/ambassador" replace />],
   ["/chat", member(<Chat />)],

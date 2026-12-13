@@ -46,7 +46,7 @@ function parse(argv) {
 const USAGE = `usage:
   network-log.mjs add --area A --project P --status S --title T --summary S [--public] [--link URL] [--by WHO] [--at YYYY-MM-DD] [--dry] [--force]
   network-log.mjs list [--days 7] [--area A] [--project P] [--public]
-  network-log.mjs keys create --name NAME --scopes read,write [--public-only]
+  network-log.mjs keys create --name NAME --scopes read,write[,team] [--public-only]
   network-log.mjs keys list
   network-log.mjs keys revoke --name NAME`;
 

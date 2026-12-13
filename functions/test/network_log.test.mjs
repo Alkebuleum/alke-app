@@ -44,5 +44,76 @@ test("endpoint: no key, unknown, revoked and wrong-scope keys are refused", asyn
   assert.equal((await handleNetworkLog(db, req("GET", "nlk_nope"))).status, 401);
   assert.equal((await handleNetworkLog(db, req("GET", "nlk_old"))).status, 401);
   assert.equal((await handleNetworkLog(db, req("POST", "nlk_reader", { body: good }))).status, 403);
-  assert.equal((await handleNetworkLog(db, req("DELETE", "nlk_reader"))).status, 405);
+  assert.equal((await handleNetworkLog(db, req("DELETE", "nlk_reader"))).status, 403);
+  assert.equal((await handleNetworkLog(db, req("PUT", "nlk_reader"))).status, 405);
+});
+
+// A Firestore stand-in with agent keys and network_log entries (for the team key's writes).
+function teamDb(agents, log = {}) {
+  let n = 0;
+  const snap = (store, id) => ({ id, exists: id in store, data: () => store[id], get: (k) => store[id]?.[k] });
+  const docOf = (store, id) => ({
+    get: async () => snap(store, id),
+    update: async (u) => {
+      for (const [k, v] of Object.entries(u)) {
+        if (v && typeof v === "object" && v.constructor?.name === "DeleteTransform") delete store[id][k];
+        else store[id][k] = v;
+      }
+    },
+    delete: async () => void delete store[id],
+  });
+  const agentsC = { doc: (id) => docOf(agents, id) };
+  const logC = {
+    doc: (id) => docOf(log, id),
+    add: async (v) => {
+      const id = `e${++n}`;
+      log[id] = v;
+      return { id };
+    },
+    where: () => ({ get: async () => ({ docs: Object.keys(log).map((id) => snap(log, id)) }) }),
+  };
+  return {
+    log,
+    collection: (name) => (name === "network_log" ? logC : { doc: () => ({ collection: () => agentsC }) }),
+    runTransaction: async (fn) => fn({ get: (ref) => ref.get(), update: (ref, u) => ref.update(u) }),
+  };
+}
+
+test("team key: logs for a person, changes and removes only its team's entries, sets public on any", async () => {
+  const db = teamDb(
+    {
+      [hashKey("nlk_kedo")]: { name: "kedo", scopes: ["read", "write", "team"], revoked: false },
+      [hashKey("nlk_writer")]: { name: "nuru", scopes: ["read", "write"], revoked: false },
+    },
+    { code1: { ...good, by: "ai:nuru", public: false, at: { toMillis: () => Date.now() } } },
+  );
+  const add = await handleNetworkLog(db, req("POST", "nlk_kedo", { body: { ...good, area: "community", title: "Ambassadors met in Accra", kind: "ambassadors", person: "uid_1", byName: "Ama Lead" } }));
+  assert.equal(add.status, 201);
+  const e = db.log[add.body.id];
+  assert.equal(e.by, "team:kedo:uid_1");
+  assert.equal(e.byName, "Ama Lead");
+  assert.equal(e.kind, "ambassadors");
+
+  // A plain writer can't pass a person or change entries.
+  const plain = await handleNetworkLog(db, req("POST", "nlk_writer", { body: { ...good, title: "Other", person: "x", byName: "X" } }));
+  assert.equal(db.log[plain.body.id].by, "agent:nuru");
+  assert.equal(db.log[plain.body.id].byName, undefined);
+  assert.equal((await handleNetworkLog(db, req("PATCH", "nlk_writer", { query: { id: add.body.id }, body: { public: true } }))).status, 403);
+
+  // Edit own team entry; bad words refused; kind cleared.
+  const id = add.body.id;
+  assert.equal((await handleNetworkLog(db, req("PATCH", "nlk_kedo", { query: { id }, body: { summary: "Ten ambassadors met.", kind: "" } }))).status, 200);
+  assert.equal(db.log[id].summary, "Ten ambassadors met.");
+  assert.equal(db.log[id].kind, undefined);
+  assert.equal(db.log[id].byName, "Ama Lead");
+  assert.equal((await handleNetworkLog(db, req("PATCH", "nlk_kedo", { query: { id }, body: { summary: "Good for the price" } }))).status, 400);
+
+  // Public on a code entry: yes. Editing or removing it: no.
+  assert.equal((await handleNetworkLog(db, req("PATCH", "nlk_kedo", { query: { id: "code1" }, body: { public: true } }))).status, 200);
+  assert.equal(db.log.code1.public, true);
+  assert.equal((await handleNetworkLog(db, req("PATCH", "nlk_kedo", { query: { id: "code1" }, body: { title: "Changed" } }))).status, 403);
+  assert.equal((await handleNetworkLog(db, req("DELETE", "nlk_kedo", { query: { id: "code1" } }))).status, 403);
+  assert.equal((await handleNetworkLog(db, req("DELETE", "nlk_kedo", { query: { id: "nope" } }))).status, 404);
+  assert.equal((await handleNetworkLog(db, req("DELETE", "nlk_kedo", { query: { id } }))).status, 200);
+  assert.equal(db.log[id], undefined);
 });
