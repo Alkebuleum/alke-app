@@ -14,6 +14,14 @@ test("entry rules: refuses personal data, amounts and market talk; allows plain 
   assert.ok(bad("Members got 5,000 ALKE").length);
   assert.ok(bad("Great for the price").length);
   assert.ok(bad("A new listing soon").length);
+  // Not amounts: years and counts before the network's names, names starting with "Mah".
+  for (const ok of ["Ambassadors met in 2026 Alke Network style", "3 Alkebuleum meetups in Accra", "Talk with 10 Mahama University students", "Held 2 ALKE Network sessions", "Version 1.0.6 is live"]) {
+    assert.deepEqual(bad(ok), [], ok);
+  }
+  for (const no of ["Paid 500 ALKE to winners", "2k MAH in the pool", "Raised $20", "100 USDC bridged", "5 cALKE each"]) {
+    assert.ok(bad(no).some((p) => p.startsWith("no amounts")), no);
+  }
+  assert.match(bad("Paid 500 ALKE to winners")[0], /"500 ALKE"/);
   assert.ok(problems(entryOf({ ...good, area: "marketing" })).length);
   assert.ok(problems(entryOf({ ...good, link: "http://x.y" })).length);
   assert.equal(entryOf(good, "agent:kedo").by, "agent:kedo");

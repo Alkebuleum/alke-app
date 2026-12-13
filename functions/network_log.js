@@ -36,8 +36,11 @@ export function problems(e) {
   const text = `${e.title} ${e.summary}`;
   if (/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(text)) out.push("no email addresses");
   if (/0x[0-9a-f]{40,}/i.test(text) || /\b[0-9a-f]{64}\b/i.test(text)) out.push("no addresses, hashes or keys (put a link in link instead)");
-  if (/\d[\d,.]*\s*(k|m)?\s*(c?ALKE|MAH|USDC|USD|\$)/i.test(text) || /\$\s?\d/.test(text)) out.push("no amounts or prices");
-  if (/\b(price|pump|moon|profits?|ROI|returns? on|invest(ment|ors?)?|listing|listed on)\b/i.test(text)) out.push("no price / market / investment words (brand voice)");
+  // An amount: a number, then a coin / currency as a whole word ("500 ALKE", "2k MAH", "$20"); not "2026 Alke Network".
+  const amount = text.match(/\d[\d,.]*\s*(k|m)?\s*(c?ALKE(?!\s+Network)|MAH|USDC|USDT|USD)\b|\$\s?\d[\d,.]*/i);
+  if (amount) out.push(`no amounts or prices ("${amount[0].trim()}")`);
+  const market = text.match(/\b(price|pump|moon|profits?|ROI|returns? on|invest(ment|ors?)?|listing|listed on)\b/i);
+  if (market) out.push(`no price / market / investment words (brand voice: "${market[0]}")`);
   if (e.link && !/^https:\/\//.test(e.link)) out.push("link must be https://");
   if (e.kind != null && !/^[a-z][a-z-]{1,30}$/.test(e.kind)) out.push("kind: a short lowercase label, e.g. ambassadors");
   return out;
