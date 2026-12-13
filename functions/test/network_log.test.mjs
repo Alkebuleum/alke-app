@@ -11,17 +11,19 @@ test("entry rules: refuses personal data, amounts and market talk; allows plain 
   const bad = (summary) => problems(entryOf({ ...good, summary }));
   assert.ok(bad("Ask ama@example.com").length);
   assert.ok(bad("Sent to 0x2AA5f4742a87D0A5Dc4053fE29871d82A065584F").length);
-  assert.ok(bad("Members got 5,000 ALKE").length);
+  assert.deepEqual(bad("Members got 5,000 ALKE"), []); // team only
   assert.ok(bad("Great for the price").length);
   assert.ok(bad("A new listing soon").length);
   // Not amounts: years and counts before the network's names, names starting with "Mah".
   for (const ok of ["Ambassadors met in 2026 Alke Network style", "3 Alkebuleum meetups in Accra", "Talk with 10 Mahama University students", "Held 2 ALKE Network sessions", "Version 1.0.6 is live"]) {
     assert.deepEqual(bad(ok), [], ok);
   }
-  for (const no of ["Paid 500 ALKE to winners", "2k MAH in the pool", "100 USDC bridged", "5 cALKE each"]) {
-    assert.ok(bad(no).some((p) => p.startsWith("no coin amounts")), no);
+  const pub = (summary) => problems(entryOf({ ...good, summary, public: true }));
+  for (const c of ["Paid 500 ALKE to winners", "2k MAH in the pool", "100 USDC bridged", "5 cALKE each"]) {
+    assert.deepEqual(bad(c), [], c); // team only: fine
+    assert.ok(pub(c).some((p) => p.startsWith("no coin amounts")), c);
   }
-  assert.match(bad("Paid 500 ALKE to winners")[0], /"500 ALKE"/);
+  assert.match(pub("Paid 500 ALKE to winners")[0], /"500 ALKE"/);
   // Money: fine team only (budgets, cash on hand), refused when public.
   for (const m of ["Cash on hand at year end: $450.00", "Budget of 1,200 cedis for the meetup", "Spent 300 USD on the venue"]) {
     assert.deepEqual(bad(m), [], m);

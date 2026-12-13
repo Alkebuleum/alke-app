@@ -36,9 +36,9 @@ export function problems(e) {
   const text = `${e.title} ${e.summary}`;
   if (/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(text)) out.push("no email addresses");
   if (/0x[0-9a-f]{40,}/i.test(text) || /\b[0-9a-f]{64}\b/i.test(text)) out.push("no addresses, hashes or keys (put a link in link instead)");
-  // Coin amounts, never: a number, then a coin as a whole word ("500 ALKE", "2k MAH", "100 USDC"); not "2026 Alke Network".
+  // Coin amounts: fine in team-only entries (treasury, cash on hand), never in public ones. A number, then a coin as a whole word ("500 ALKE", "2k MAH", "100 USDC"); not "2026 Alke Network".
   const coin = text.match(/\d[\d,.]*\s*(k|m)?\s*(c?ALKE(?!\s+Network)|MAH|USDC|USDT)\b/i);
-  if (coin) out.push(`no coin amounts ("${coin[0].trim()}")`);
+  if (coin && e.public === true) out.push(`no coin amounts in public entries ("${coin[0].trim()}"): keep it team only, or leave the figure out`);
   // Money amounts ("$450.00", "1,200 cedis"): fine in team-only entries (budgets, cash on hand), never in public ones.
   const money = text.match(/[$€£₦₵]\s?\d[\d,.]*|\d[\d,.]*\s*(k|m)?\s*(USD|EUR|GBP|GHS|NGN|KES|ZAR|XOF|CAD|dollars?|euros?|pounds?|cedis?|naira|shillings?|rand)\b/i);
   if (money && e.public === true) out.push(`no money amounts in public entries ("${money[0].trim()}"): keep it team only, or leave the figure out`);
