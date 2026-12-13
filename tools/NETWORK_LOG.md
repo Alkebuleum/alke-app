@@ -59,8 +59,8 @@ The team logs its activity in **Kedo** (kedo.im/admin → Alke Network → Repor
 signs in to Kedo with their own login; an admin gives them their projects and roles there (Media: posts and accounts;
 Lead: reports, with the report types they may file: foundation, community activity, ambassador activity, team
 activity). Kedo writes the entries through its own key, which has the `team` scope: entries are signed
-`team:kedo:<Kedo user id>` with the person's name in `byName`, and the report type in `kind` when it adds to the area
-(e.g. `ambassadors`).
+`team:kedo:<Kedo user id>` with the person's name in `byName`, project `alke-network`, and the report type in `kind`
+(`foundation`, `community`, `ambassadors`, `team`).
 
 - **Public:** a lead may tick "may be shared with the community"; otherwise team only. Admins change it later, on any entry.
 - **Editing:** people change or remove their own reports for 7 days; admins any team report.
