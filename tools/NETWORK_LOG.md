@@ -48,7 +48,8 @@ about, or work that isn't about Alke Network and its apps.
 - Plain words, written for a member of the community, not for a developer.
 - Say what's **live** and what's **in development** — never present planned work as done.
 - No personal data: no names of members, emails, wallet addresses, AINs or Nuru IDs. No keys or secrets.
-- No ALKE amounts, prices, returns, exchange or listing talk (ALKÉ brand voice).
+- No coin amounts (ALKE, MAH, USDC…), prices, returns, exchange or listing talk (ALKÉ brand voice). Money amounts
+  ($450.00, 1,200 cedis: budgets, cash on hand) are allowed only in team-only entries; the log refuses them in public ones.
 - One entry per milestone: the command refuses the same title from the same project within 3 days (`--force`).
 - Log it once the milestone is real (deployed, shipped, held) and tell the person you're working with what you
   logged. Unsure whether it's major, or whether it's public? Ask them.

@@ -18,10 +18,15 @@ test("entry rules: refuses personal data, amounts and market talk; allows plain 
   for (const ok of ["Ambassadors met in 2026 Alke Network style", "3 Alkebuleum meetups in Accra", "Talk with 10 Mahama University students", "Held 2 ALKE Network sessions", "Version 1.0.6 is live"]) {
     assert.deepEqual(bad(ok), [], ok);
   }
-  for (const no of ["Paid 500 ALKE to winners", "2k MAH in the pool", "Raised $20", "100 USDC bridged", "5 cALKE each"]) {
-    assert.ok(bad(no).some((p) => p.startsWith("no amounts")), no);
+  for (const no of ["Paid 500 ALKE to winners", "2k MAH in the pool", "100 USDC bridged", "5 cALKE each"]) {
+    assert.ok(bad(no).some((p) => p.startsWith("no coin amounts")), no);
   }
   assert.match(bad("Paid 500 ALKE to winners")[0], /"500 ALKE"/);
+  // Money: fine team only (budgets, cash on hand), refused when public.
+  for (const m of ["Cash on hand at year end: $450.00", "Budget of 1,200 cedis for the meetup", "Spent 300 USD on the venue"]) {
+    assert.deepEqual(bad(m), [], m);
+    assert.ok(problems(entryOf({ ...good, summary: m, public: true })).some((p) => p.startsWith("no money amounts")), m);
+  }
   assert.ok(problems(entryOf({ ...good, area: "marketing" })).length);
   assert.ok(problems(entryOf({ ...good, link: "http://x.y" })).length);
   assert.equal(entryOf(good, "agent:kedo").by, "agent:kedo");
@@ -115,6 +120,13 @@ test("team key: logs for a person, changes and removes only its team's entries, 
   assert.equal(db.log[id].kind, undefined);
   assert.equal(db.log[id].byName, "Ama Lead");
   assert.equal((await handleNetworkLog(db, req("PATCH", "nlk_kedo", { query: { id }, body: { summary: "Good for the price" } }))).status, 400);
+
+  // Money in a team-only entry is fine; making it public is refused.
+  const cash = await handleNetworkLog(db, req("POST", "nlk_kedo", { body: { ...good, area: "foundation", title: "Year-end cash report", summary: "Cash on hand: $450.00.", person: "uid_2", byName: "Ed" } }));
+  assert.equal(cash.status, 201);
+  assert.equal((await handleNetworkLog(db, req("PATCH", "nlk_kedo", { query: { id: cash.body.id }, body: { public: true } }))).status, 400);
+  assert.equal(db.log[cash.body.id].public, false);
+  assert.equal((await handleNetworkLog(db, req("POST", "nlk_kedo", { body: { ...good, title: "Public cash", summary: "Cash on hand: $450.00.", public: true, person: "uid_2" } }))).status, 400);
 
   // Public on a code entry: yes. Editing or removing it: no.
   assert.equal((await handleNetworkLog(db, req("PATCH", "nlk_kedo", { query: { id: "code1" }, body: { public: true } }))).status, 200);

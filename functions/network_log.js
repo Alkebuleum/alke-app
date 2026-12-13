@@ -36,9 +36,12 @@ export function problems(e) {
   const text = `${e.title} ${e.summary}`;
   if (/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(text)) out.push("no email addresses");
   if (/0x[0-9a-f]{40,}/i.test(text) || /\b[0-9a-f]{64}\b/i.test(text)) out.push("no addresses, hashes or keys (put a link in link instead)");
-  // An amount: a number, then a coin / currency as a whole word ("500 ALKE", "2k MAH", "$20"); not "2026 Alke Network".
-  const amount = text.match(/\d[\d,.]*\s*(k|m)?\s*(c?ALKE(?!\s+Network)|MAH|USDC|USDT|USD)\b|\$\s?\d[\d,.]*/i);
-  if (amount) out.push(`no amounts or prices ("${amount[0].trim()}")`);
+  // Coin amounts, never: a number, then a coin as a whole word ("500 ALKE", "2k MAH", "100 USDC"); not "2026 Alke Network".
+  const coin = text.match(/\d[\d,.]*\s*(k|m)?\s*(c?ALKE(?!\s+Network)|MAH|USDC|USDT)\b/i);
+  if (coin) out.push(`no coin amounts ("${coin[0].trim()}")`);
+  // Money amounts ("$450.00", "1,200 cedis"): fine in team-only entries (budgets, cash on hand), never in public ones.
+  const money = text.match(/[$€£₦₵]\s?\d[\d,.]*|\d[\d,.]*\s*(k|m)?\s*(USD|EUR|GBP|GHS|NGN|KES|ZAR|XOF|CAD|dollars?|euros?|pounds?|cedis?|naira|shillings?|rand)\b/i);
+  if (money && e.public === true) out.push(`no money amounts in public entries ("${money[0].trim()}"): keep it team only, or leave the figure out`);
   const market = text.match(/\b(price|pump|moon|profits?|ROI|returns? on|invest(ment|ors?)?|listing|listed on)\b/i);
   if (market) out.push(`no price / market / investment words (brand voice: "${market[0]}")`);
   if (e.link && !/^https:\/\//.test(e.link)) out.push("link must be https://");
@@ -207,6 +210,10 @@ export async function handleNetworkLog(db, req, { now = Date.now() } = {}) {
       return { status: 200, body: { ok: true } };
     }
     if (fields.length === 1 && fields[0] === "public") {
+      if (body.public === true) {
+        const bad = problems({ ...entryOf(cur, cur.by), public: true });
+        if (bad.length) return { status: 400, body: { error: "Can't be public", problems: bad } };
+      }
       await ref.update({ public: body.public === true, publishedBy: `agent:${a.name}`, publishedAt: FieldValue.serverTimestamp() });
       return { status: 200, body: { ok: true } };
     }
